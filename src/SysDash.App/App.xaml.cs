@@ -242,19 +242,8 @@ public partial class App : Application
         }
 
         Log.Info($"DeskStats started — layout '{_layout.CurrentLayoutName}'.");
-        _ = Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() =>
-        {
-            if (!settings.UsageStatsChoiceMade)
-            {
-                settings.ShareUsageStats = MessageBox.Show(
-                    "Share anonymous usage counts to help improve DeskStats? A random installation ID, app version and edition are sent while the app runs. Hardware readings, names and files are excluded. You can change this in App settings.",
-                    "DeskStats usage counts", MessageBoxButton.YesNo, MessageBoxImage.Question,
-                    MessageBoxResult.No) == MessageBoxResult.Yes;
-                settings.UsageStatsChoiceMade = true;
-                settingsService.Save();
-            }
-            ConfigureUsageStats(settingsService);
-        }));
+        _ = Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle,
+            new Action(() => ConfigureUsageStats(settingsService)));
     }
 
     internal Task CheckUpdatesAsync(bool manual) => UpdateService.CheckAsync(manual,

@@ -65,13 +65,13 @@
     <p>Like any internet request, these services can see your IP address while they answer. Their own privacy policies apply to those requests. DeskStats does not send them anything else.</p>
 
     <h2>Optional installation and activity counts</h2>
-    <p>Starting with Windows version 1.0.34, DeskStats asks whether you want to share usage counts. The default answer is No. If you enable sharing, the app sends a random installation ID, an installation-specific verification token, app version and edition on launch and every five minutes while it runs. The service records first and last contact times and daily activity. The token is stored as a hash on the server. The ID identifies a Windows user profile installation, not a person or a physical computer.</p>
+    <p>Starting with Windows version 1.0.35, anonymous usage sharing is enabled by default. You can disable it in App settings. An explicit choice to turn sharing off in an earlier version is preserved. While sharing is enabled, the app sends a random installation ID, an installation-specific verification token, app version and edition on launch and every five minutes while it runs. The service records first and last contact times and daily activity. The token is stored as a hash on the server. The ID identifies a Windows user profile installation, not a person or a physical computer.</p>
     <p>The endpoint is https://deskstats-stats.talha-zahid86.chatgpt.site, hosted using Sites and Cloudflare. Network providers process IP addresses to handle requests. Our counting database does not store raw IP addresses, hardware IDs, names, email addresses, files, or sensor values. Temporary keyed request-limit hashes expire after 15 minutes and are removed during later collection requests.</p>
     <p>First/last contact and version records are retained for installation totals. Daily activity is retained for 90 days. You can stop future reports immediately in App settings by clearing Share anonymous installation and activity counts. Existing aggregate history is retained. Older versions and users who decline sharing are excluded from these counts.</p>
     <h2>3. What we do not do</h2>
     <ul>
       <li>We do not collect, store or sell personal information.</li>
-      <li>Usage sharing is optional and starts only after you choose Yes or enable it in App settings. Hardware readings and personal files are excluded.</li>
+      <li>Usage sharing is enabled by default and can be disabled in App settings. Hardware readings and personal files are excluded.</li>
       <li>We do not create user accounts or ask for your name or e-mail.</li>
     </ul>
 
@@ -79,7 +79,7 @@
     <p>DeskStats asks for administrator rights because Windows only allows hardware sensors (such as CPU temperature) to be read with them. The optional PawnIO driver is used for the same purpose. These rights are used only to read hardware sensors and to install that driver when you ask for it.</p>
 
     <h2>5. Children</h2>
-    <p>The app requires consent before sending the optional usage counts described above.</p>
+    <p>Usage sharing can be disabled in App settings as described above.</p>
 
     <h2>6. Changes to this policy</h2>
     <p>If this policy changes, the updated version will be published on this page with a new effective date.</p>

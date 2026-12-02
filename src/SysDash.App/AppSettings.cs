@@ -9,7 +9,7 @@ public sealed class AppSettings
 {
     public string InstallationInstance { get; set; } = string.Empty;
     public bool AutomaticUpdates { get; set; } = true;
-    public bool ShareUsageStats { get; set; }
+    public bool ShareUsageStats { get; set; } = true;
     public bool UsageStatsChoiceMade { get; set; }
     public string UsageInstallationId { get; set; } = string.Empty;
     public string UsageInstallationToken { get; set; } = string.Empty;

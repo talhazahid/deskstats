@@ -44,9 +44,17 @@ public sealed class AppSettingsService
         try
         {
             string? text = UserDataGuard.ReadWithBackup(path, t => JsonSerializer.Deserialize<AppSettings>(t, JsonDefaults.Options) is not null);
-            return text is null
+            var settings = text is null
                 ? new AppSettings()
                 : JsonSerializer.Deserialize<AppSettings>(text, JsonDefaults.Options) ?? new AppSettings();
+            // Older releases saved the disabled default before the user answered.
+            // Preserve explicit choices and apply the new default to unanswered prompts.
+            if (!settings.UsageStatsChoiceMade)
+            {
+                settings.ShareUsageStats = true;
+                settings.UsageStatsChoiceMade = true;
+            }
+            return settings;
         }
         catch (Exception ex)
         {

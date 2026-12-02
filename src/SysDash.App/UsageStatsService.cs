@@ -5,7 +5,7 @@ using SysDash.Core.Diagnostics;
 
 namespace SysDash.App;
 
-/// <summary>Counts consenting installations using a random ID and five-minute heartbeat.</summary>
+/// <summary>Counts installations with usage sharing enabled using a random ID and five-minute heartbeat.</summary>
 internal sealed class UsageStatsService : IDisposable
 {
     private static readonly Uri Endpoint = new("https://deskstats-stats.talha-zahid86.chatgpt.site/api/collect");
