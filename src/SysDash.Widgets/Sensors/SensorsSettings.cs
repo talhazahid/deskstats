@@ -4,6 +4,14 @@ namespace SysDash.Widgets.Sensors;
 
 public sealed class SensorsSettings : WidgetSettings
 {
+    [Setting("Hidden sensors", Hidden = true)]
+    public List<string> HiddenSensorIds { get; set; } = new();
+    [Setting("Sensor names", Hidden = true)]
+    public Dictionary<string, string> SensorLabels { get; set; } = new();
+
+    public static string SensorKey(SysDash.Core.Models.SensorReading sensor)
+        => sensor.Id ?? $"{sensor.Kind}|{sensor.Group}|{sensor.Name}";
+
     [Setting("Temperature list", Group = "Sections", Order = 1)]
     public bool ShowTemperatures { get; set; } = true;
 

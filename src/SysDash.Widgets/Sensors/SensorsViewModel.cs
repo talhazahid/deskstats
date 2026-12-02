@@ -38,6 +38,10 @@ public sealed class SensorsViewModel : WidgetViewModel
 
     public bool HasDriverHint => _driverHint.Length > 0;
     public bool CanInstallDriver { get; } = !SensorDriver.IsPackaged;
+    public bool ShowPawnIODownload => !CanInstallDriver && DriverHint == SensorDriver.StoreSensorLimit;
+    public RelayCommand DownloadPawnIOCommand { get; } = new(SensorDriver.DownloadPawnIOInstaller);
+    public bool ShowStandaloneDownload => !CanInstallDriver && HasDriverHint && !ShowPawnIODownload;
+    public RelayCommand OpenStandaloneInstallerCommand { get; } = new(SensorDriver.OpenStandaloneInstallerPage);
 
     /// <summary>Installs the PawnIO sensor driver (DeskStats restarts afterwards).</summary>
     public RelayCommand InstallDriverCommand { get; }
@@ -56,6 +60,8 @@ public sealed class SensorsViewModel : WidgetViewModel
     {
         DriverHint = hint ?? string.Empty;
         OnPropertyChanged(nameof(HasDriverHint));
+        OnPropertyChanged(nameof(ShowPawnIODownload));
+        OnPropertyChanged(nameof(ShowStandaloneDownload));
     }
 
 
@@ -126,7 +132,8 @@ public sealed class SensorsViewModel : WidgetViewModel
         IsTempAlert = hottest >= Options.TempAlertC;
         AlertText = IsTempAlert ? $"HOT {FormatTemp(hottest, shortForm: true)}" : string.Empty;
 
-        IReadOnlyList<SensorReading> sensors = snapshot.Sensors ?? Array.Empty<SensorReading>();
+        var sensors = (snapshot.Sensors ?? Array.Empty<SensorReading>())
+            .Where(s => !(Options.HiddenSensorIds ?? new()).Contains(SensorsSettings.SensorKey(s))).ToArray();
         var fanReadings = sensors.Where(s => s.Kind == "fan").ToList();
         double maxFan = fanReadings.Count > 0 ? fanReadings.Max(s => s.Value) : 0;
         double fullScale = Math.Max(500, Options.FanFullScaleRpm);
@@ -153,8 +160,13 @@ public sealed class SensorsViewModel : WidgetViewModel
             : Array.Empty<SensorRow>();
     }
 
-    private static string Label(SensorReading s)
-        => s.Name.StartsWith(s.Group, StringComparison.OrdinalIgnoreCase) ? s.Name : $"{s.Group} · {s.Name}";
+    private string Label(SensorReading s)
+    {
+        if (Options.SensorLabels is not null &&
+            Options.SensorLabels.TryGetValue(SensorsSettings.SensorKey(s), out string? label) &&
+            !string.IsNullOrWhiteSpace(label)) return label;
+        return s.Name.StartsWith(s.Group, StringComparison.OrdinalIgnoreCase) ? s.Name : $"{s.Group} · {s.Name}";
+    }
 
     private string FormatTemp(double celsius, bool shortForm)
     {

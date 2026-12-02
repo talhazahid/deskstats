@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>DeskStats · Usage</title>
+<style>
+:root{color-scheme:dark;font:16px/1.5 "Segoe UI",sans-serif;color:#e8edf6;background:#0b1019}
+*{box-sizing:border-box}body{margin:0}main{max-width:1160px;margin:auto;padding:48px 24px}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:40px}h1{font-size:32px;letter-spacing:-1px;margin:0}h2{font-size:20px;margin:0 0 20px}p{color:#9fadc2}small{font-size:14px;color:#9fadc2}.brand{color:#73a9ff;font-weight:700;margin-bottom:8px}.panel,.card{background:#141d2b;border:1px solid #26344a;border-radius:16px;padding:24px}.login{max-width:440px;margin:60px auto}label{display:block;margin:16px 0 6px}input{width:100%;padding:12px;border-radius:8px;border:1px solid #3b4d67;background:#0b1019;color:inherit;font:inherit}button{padding:11px 20px;border:0;border-radius:8px;background:#79adff;color:#08111f;font:600 16px "Segoe UI";cursor:pointer}button:disabled{opacity:.5}.login button{width:100%;margin-top:24px}.cards{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;margin-bottom:24px}.card strong{display:block;font-size:36px;margin-top:12px}.grid{display:grid;grid-template-columns:1.3fr 1fr;gap:24px}.bars{height:200px;display:flex;align-items:flex-end;gap:5px;padding-top:24px}.bar{flex:1;background:#71a8ff;border-radius:4px 4px 0 0;min-height:2px}.axis{display:flex;justify-content:space-between;font-size:14px;color:#9fadc2;margin-top:10px}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:12px 8px;border-bottom:1px solid #26344a}th{font-size:14px;color:#9fadc2;font-weight:500}.tablewrap{overflow:auto}.error{color:#ff9d9d}.footer{margin-top:28px;max-width:850px}.toolbar{display:flex;gap:12px;align-items:center}#logout{background:#25364d;color:#e8edf6}[hidden]{display:none!important}@media(max-width:900px){.cards{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}}@media(max-width:500px){header{align-items:flex-start;gap:16px;flex-direction:column}main{padding:24px 16px}.card{padding:16px}.toolbar{flex-wrap:wrap}}
+</style></head><body><main>
+<div class="brand">DeskStats</div>
+<section id="login" class="panel login"><h1>Usage dashboard</h1><p>Sign in to view installation and activity counts.</p><form id="form"><label for="user">Username</label><input id="user" autocomplete="username" required><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required><button id="signin">Sign in</button><p id="loginError" role="alert" class="error"></p></form></section>
+<section id="content" hidden><header><div><h1>Installation & activity</h1><small id="updated">Loading</small></div><div class="toolbar"><button id="refresh">Refresh</button><button id="logout">Sign out</button></div></header>
+<p id="error" role="alert" class="error"></p>
+<div class="cards"><div class="card">Reporting installations<strong id="total">—</strong></div><div class="card">Active · 15 minutes<strong id="online">—</strong></div><div class="card">Active · 24 hours<strong id="day">—</strong></div><div class="card">Active · 7 days<strong id="week">—</strong></div><div class="card">Active · 30 days<strong id="month">—</strong></div></div>
+<div class="grid"><section class="panel"><h2>Daily active installations</h2><small>Last 30 days · UTC</small><div id="chart" class="bars" aria-label="Daily activity chart"></div><div class="axis"><span id="from"></span><span id="to"></span></div><p id="empty">Counts appear when users enable anonymous usage sharing in a supported app version.</p></section><section class="panel"><h2>App versions</h2><div class="tablewrap"><table><thead><tr><th>Version</th><th>Edition</th><th>Installs</th><th>7d active</th></tr></thead><tbody id="versions"></tbody></table></div></section></div>
+<p class="footer">Counts cover installations that enabled usage sharing. Each Windows user profile has a random installation ID. Repeated launches and updates count once. A heartbeat is sent every 5 minutes while DeskStats runs. Older app versions, offline installations and users who decline sharing are excluded. Historical totals and exact physical PC counts are unavailable.</p></section></main>
+<script>
+const api='https://deskstats-stats.talha-zahid86.chatgpt.site';
+let authorization='';
+const el=id=>document.getElementById(id);
+async function load(){
+ const response=await fetch(api+'/api/stats',{headers:{Authorization:authorization},cache:'no-store'});
+ if(!response.ok)throw Error(response.status===401?'Incorrect username or password.':response.status===429?'Too many attempts. Try again in 15 minutes.':'Statistics are temporarily unavailable.');
+ const data=await response.json();
+ for(const key of ['total','online','day','week','month'])el(key).textContent=Number(data.counts[key]).toLocaleString();
+ el('updated').textContent='Updated '+new Date(data.generatedAt).toLocaleString();
+ const days=new Map(data.days.map(row=>[row.day,Number(row.active)])), values=[];
+ for(let i=29;i>=0;i--){const date=new Date();date.setUTCDate(date.getUTCDate()-i);const day=date.toISOString().slice(0,10);values.push({day,value:days.get(day)||0});}
+ const max=Math.max(1,...values.map(row=>row.value));
+ el('chart').replaceChildren(...values.map(row=>{const bar=document.createElement('div');bar.className='bar';bar.style.height=(row.value/max*100)+'%';bar.title=row.day+' · '+row.value+' active';return bar;}));
+ el('from').textContent=values[0].day;el('to').textContent=values[29].day;el('empty').hidden=data.counts.total>0;
+ el('versions').replaceChildren(...data.versions.map(row=>{const tr=document.createElement('tr');for(const value of [row.version,row.channel,row.installations,row.active]){const td=document.createElement('td');td.textContent=value;tr.append(td);}return tr;}));
+ el('login').hidden=true;el('content').hidden=false;el('error').textContent='';
+}
+el('form').addEventListener('submit',async event=>{event.preventDefault();el('signin').disabled=true;try{authorization='Basic '+btoa(el('user').value+':'+el('password').value);await load();el('password').value='';el('loginError').textContent='';}catch(error){authorization='';el('loginError').textContent=error.message;}finally{el('signin').disabled=false;}});
+el('refresh').onclick=()=>load().catch(error=>el('error').textContent=error.message);
+el('logout').onclick=()=>{authorization='';el('content').hidden=true;el('login').hidden=false;};
+setInterval(()=>{if(authorization)load().catch(error=>el('error').textContent=error.message);},300000);
+</script></body></html>

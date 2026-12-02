@@ -343,7 +343,7 @@ public static class SensorCatalog
 
             string sensorGroup = kind == "power" && hardware.HardwareType is HardwareType.GpuAmd or HardwareType.GpuNvidia or HardwareType.GpuIntel
                 ? "GPU · " + hardware.Name : group;
-            result.Add(new SensorReading(sensorGroup, sensor.Name, kind, value));
+            result.Add(new SensorReading(sensorGroup, sensor.Name, kind, value, sensor.Identifier.ToString()));
         }
     }
 

@@ -86,6 +86,7 @@ public partial class AppSettingsWindow : Window
         PinCheck.IsChecked = _settings.SidebarPinned;
         AutostartCheck.IsChecked = _settings.StartWithWindows;
         AutomaticUpdatesCheck.IsChecked = _settings.AutomaticUpdates;
+        UsageStatsCheck.IsChecked = _settings.ShareUsageStats;
     }
 
     private async void OnCheckUpdates(object sender, RoutedEventArgs e)
@@ -136,8 +137,12 @@ public partial class AppSettingsWindow : Window
             _settings.SidebarPinned = PinCheck.IsChecked == true;
             _settings.StartWithWindows = AutostartCheck.IsChecked == true;
             _settings.AutomaticUpdates = AutomaticUpdatesCheck.IsChecked == true;
+            bool usageChanged = _settings.ShareUsageStats != (UsageStatsCheck.IsChecked == true);
+            _settings.ShareUsageStats = UsageStatsCheck.IsChecked == true;
+            _settings.UsageStatsChoiceMade = true;
 
             _settingsService.Save();
+            if (usageChanged && Application.Current is App app) app.ConfigureUsageStats(_settingsService);
             _layout.RefreshWidgetSpacing(compact: spacingChanged);
 
             // Live-applied effects (everything else loads on the next start).

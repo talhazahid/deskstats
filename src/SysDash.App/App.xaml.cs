@@ -30,6 +30,7 @@ public partial class App : Application
     }
 
     private ServiceProvider? _provider;
+    private UsageStatsService? _usageStats;
     private AppSession? _session;
     private LayoutController? _layout;
     private TrayService? _tray;
@@ -223,10 +224,13 @@ public partial class App : Application
         StartupTrace.Mark("startup sequence complete");
         // EXE setup installs PawnIO. MSIX explains sensor limits after the widgets load.
         SensorDriver.Installed += () => Dispatcher.BeginInvoke(new Action(RestartApp));
-        if (PawnIOInstaller.IsPackaged && !settings.StoreSensorNoticeShown)
+        if (PawnIOInstaller.IsPackaged && !SensorDriver.IsPawnIOInstalled &&
+            System.Runtime.InteropServices.RuntimeInformation.OSArchitecture != System.Runtime.InteropServices.Architecture.Arm64 &&
+            !settings.StoreSensorNoticeShown)
         {
             _ = Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() =>
             {
+                if (SensorDriver.IsPawnIOInstalled) return;
                 var dialog = new SensorSetupWindow();
                 dialog.Loaded += (_, _) =>
                 {
@@ -238,11 +242,30 @@ public partial class App : Application
         }
 
         Log.Info($"DeskStats started — layout '{_layout.CurrentLayoutName}'.");
+        _ = Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() =>
+        {
+            if (!settings.UsageStatsChoiceMade)
+            {
+                settings.ShareUsageStats = MessageBox.Show(
+                    "Share anonymous usage counts to help improve DeskStats? A random installation ID, app version and edition are sent while the app runs. Hardware readings, names and files are excluded. You can change this in App settings.",
+                    "DeskStats usage counts", MessageBoxButton.YesNo, MessageBoxImage.Question,
+                    MessageBoxResult.No) == MessageBoxResult.Yes;
+                settings.UsageStatsChoiceMade = true;
+                settingsService.Save();
+            }
+            ConfigureUsageStats(settingsService);
+        }));
     }
 
     internal Task CheckUpdatesAsync(bool manual) => UpdateService.CheckAsync(manual,
         () => _layout?.FlushState(),
         () => { _layout?.Dispose(); Shutdown(); });
+
+    internal void ConfigureUsageStats(AppSettingsService preferences)
+    {
+        _usageStats?.Dispose();
+        _usageStats = preferences.Settings.ShareUsageStats ? new UsageStatsService(preferences) : null;
+    }
 
     /// <summary>Starts a fresh copy (elevated, like this one) and exits this one.</summary>
     internal void RestartApp()
@@ -276,6 +299,7 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        _usageStats?.Dispose();
         var watch = System.Diagnostics.Stopwatch.StartNew();
         try
         {

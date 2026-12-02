@@ -43,6 +43,10 @@ public sealed class CpuViewModel : HardwareWidgetViewModel
 
     public bool HasDriverHint => _driverHint.Length > 0;
     public bool CanInstallDriver { get; } = !SensorDriver.IsPackaged;
+    public bool ShowPawnIODownload => !CanInstallDriver && DriverHint == SensorDriver.StoreSensorLimit;
+    public RelayCommand DownloadPawnIOCommand { get; } = new(SensorDriver.DownloadPawnIOInstaller);
+    public bool ShowStandaloneDownload => !CanInstallDriver && HasDriverHint && !ShowPawnIODownload;
+    public RelayCommand OpenStandaloneInstallerCommand { get; } = new(SensorDriver.OpenStandaloneInstallerPage);
 
     /// <summary>Installs the PawnIO sensor driver (DeskStats restarts afterwards).</summary>
     public RelayCommand InstallDriverCommand { get; }
@@ -61,6 +65,8 @@ public sealed class CpuViewModel : HardwareWidgetViewModel
     {
         DriverHint = hint ?? string.Empty;
         OnPropertyChanged(nameof(HasDriverHint));
+        OnPropertyChanged(nameof(ShowPawnIODownload));
+        OnPropertyChanged(nameof(ShowStandaloneDownload));
     }
 
 

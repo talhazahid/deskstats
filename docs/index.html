@@ -60,7 +60,7 @@
     "@context": "https://schema.org",
     "@type": "FAQPage",
     "mainEntity": [
-      {"@type":"Question","name":"Is DeskStats free?","acceptedAnswer":{"@type":"Answer","text":"Yes. DeskStats is free and open source under the GPLv3 license, on both Windows and macOS. There is no account, no ads and no telemetry."}},
+      {"@type":"Question","name":"Is DeskStats free?","acceptedAnswer":{"@type":"Answer","text":"Yes. DeskStats is free and open source under the GPLv3 license, on both Windows and macOS. There is no account and no ads. Windows users can choose to share anonymous usage counts."}},
       {"@type":"Question","name":"Does DeskStats work on Mac?","acceptedAnswer":{"@type":"Answer","text":"Yes. The macOS version runs on Apple Silicon Macs (M1, M2, M3, M4 and M5) with macOS 11 Big Sur or later. It shows CPU and GPU load, clocks, power, temperatures, core voltage, memory, network, storage and Now Playing, and lives in the menu bar."}},
       {"@type":"Question","name":"Can I see CPU temperature on a MacBook Air?","acceptedAnswer":{"@type":"Answer","text":"Yes. DeskStats reads CPU and GPU temperatures on Apple Silicon without sudo or extra drivers. MacBook Air has no fan, so DeskStats shows No fan instead of a fake 0 RPM reading."}},
       {"@type":"Question","name":"Which Windows versions are supported?","acceptedAnswer":{"@type":"Answer","text":"Windows 10 (version 2004 or later) and Windows 11, 64-bit. You do not need to install .NET."}},
@@ -105,7 +105,7 @@
           <span><b>Download for Mac</b><small>v1.0.14 · Apple Silicon (M1–M5) · macOS 11+</small></span>
         </a>
       </div>
-      <div class="fine"><span>Free forever</span><span>No account</span><span>No telemetry</span><a href="#license">GPLv3 open source</a></div>
+      <div class="fine"><span>Free forever</span><span>No account</span><span>Optional usage sharing</span><a href="#license">GPLv3 open source</a></div>
 
       <div class="showcase rv">
         <div class="frame"><img src="assets/shot-widgets.jpg" alt="DeskStats CPU, GPU, memory and sensor widgets showing live load, clock speed, temperatures and fan speeds on a desktop" width="1600" height="900" fetchpriority="high"></div>
@@ -231,13 +231,13 @@
           <h2>Questions, answered.</h2>
         </div>
         <div class="faq rv">
-          <details><summary>Is DeskStats free?</summary><p>Yes. DeskStats is free and open source under the GPLv3 license, on both Windows and macOS. There is no account, no ads and no telemetry.</p></details>
+          <details><summary>Is DeskStats free?</summary><p>Yes. DeskStats is free and open source under the GPLv3 license, on both Windows and macOS. There is no account and no ads. Windows users can choose to share anonymous usage counts.</p></details>
           <details><summary>Does DeskStats work on Mac?</summary><p>Yes. The macOS version runs on Apple Silicon Macs (M1, M2, M3, M4 and M5) with macOS 11 Big Sur or later. It lives in the menu bar and shows CPU and GPU load, clocks, power, temperatures, core voltage, memory, network, storage and Now Playing. Intel Macs are not supported yet.</p></details>
           <details><summary>Can I see CPU temperature on a MacBook Air?</summary><p>Yes. DeskStats reads CPU and GPU temperatures on Apple Silicon without sudo or extra drivers. MacBook Air has no fan, so DeskStats shows “No fan” instead of a fake 0 RPM reading.</p></details>
           <details><summary>macOS says the app can't be opened. What do I do?</summary><p>DeskStats is free and isn't notarized by Apple, so the first launch needs one extra step: right-click the app → <b>Open</b> → <b>Open</b>, or go to System Settings → Privacy &amp; Security → <b>Open Anyway</b>. Move the app into Applications first. Running it from Downloads makes macOS ask for folder access before it starts.</p></details>
           <details><summary>Which Windows versions are supported?</summary><p>Windows 10 (version 2004 or later) and Windows 11, 64-bit. You do not need to install .NET.</p></details>
           <details><summary>Why does the Windows version need administrator rights?</summary><p>Windows only lets apps read hardware sensors, such as CPU temperature, with elevated rights. The installer also adds the free, signed PawnIO driver (if it isn't already there) that DeskStats uses to read CPU sensors. Both are used only to read sensors.</p></details>
-          <details><summary>Does it collect my data?</summary><p>No. There is no account, no analytics and no ads. Your hardware readings never leave your computer. Optional weather and public-IP features contact their providers. Update checks can be turned off in settings. Read the <a href="privacy.html">privacy policy</a>.</p></details>
+          <details><summary>Does it collect my data?</summary><p>Hardware readings stay on your computer. Windows users can optionally share a random installation ID, app version and edition for installation and activity counts. Usage sharing and update checks can be turned off in settings. Optional weather and public-IP features contact their providers. Read the <a href="privacy.html">privacy policy</a>.</p></details>
           <details><summary>Will my widgets survive an update?</summary><p>Yes. Updates keep your widgets, sizes and screen positions. A fresh reinstall starts with hardware defaults and archives your previous layout.</p></details>
           <details><summary>My antivirus flags the Windows installer. Is it safe?</summary><p>DeskStats reads sensors through LibreHardwareMonitor and the PawnIO driver, like other well-known hardware monitors. Some antivirus programs are cautious about anything that talks to a hardware driver. Check the detection details and report a suspected false positive to your security vendor. Don't bypass a warning without looking into it.</p></details>
           <details><summary>Is DeskStats a Sidebar Diagnostics alternative?</summary><p>Yes. DeskStats is a new take on the idea behind Sidebar Diagnostics, rebuilt as a widget platform with floating widgets, a docked sidebar, themes and a macOS version. It adapts parts of Sidebar Diagnostics' logic (GPLv3) and credits it below. It is not affiliated with the original project or its author.</p></details>

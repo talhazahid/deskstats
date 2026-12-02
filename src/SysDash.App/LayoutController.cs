@@ -1135,6 +1135,17 @@ public sealed class LayoutController : IDisposable
         }
 
         var dialog = new SettingsEditorWindow(instance, appearance);
+        if (instance.Settings is SysDash.Widgets.Sensors.SensorsSettings &&
+            dialog.FindName("EditorPanel") is System.Windows.Controls.StackPanel editor)
+        {
+            var choose = new System.Windows.Controls.Button
+            {
+                Content = "Choose temperature and fan sensors…",
+                Margin = new Thickness(0, 0, 0, 12),
+            };
+            choose.Click += (_, _) => OpenSensorSelection(instanceId);
+            editor.Children.Insert(0, choose);
+        }
         dialog.Topmost = true;
         if (_sidebar.IsVisible)
         {
@@ -1151,6 +1162,18 @@ public sealed class LayoutController : IDisposable
         };
 
         dialog.ShowDialog();
+    }
+
+    public void OpenSensorSelection(Guid instanceId)
+    {
+        var instance = FindInstance(instanceId);
+        if (instance?.Settings is not SysDash.Widgets.Sensors.SensorsSettings settings) return;
+        var session = (SysDash.SDK.Session.ISessionContext?)_services.GetService(typeof(SysDash.SDK.Session.ISessionContext));
+        var dialog = new SensorSelectionWindow(settings, session?.Latest.Sensors ?? Array.Empty<SysDash.Core.Models.SensorReading>())
+        {
+            Topmost = true,
+        };
+        if (dialog.ShowDialog() == true) instance.ViewModel.NotifySettingsChanged();
     }
 
     private void PersistSettings(WidgetInstance instance)

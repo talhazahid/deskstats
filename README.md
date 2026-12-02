@@ -121,7 +121,7 @@ Every widget can float on its own or sit in the sidebar, and each one has its ow
 - **Your setup is remembered.** Widgets, positions and settings are stored in `%LocalAppData%\DeskStats` (Windows) or `~/Library/Application Support/DeskStats` (macOS) and come back after every update or reinstall. A backup is taken automatically before a new version first runs.
 - **Universal hardware support**: graceful fallbacks when a sensor is not available; a hardware report (tray → *Hardware report…*) helps debug unusual PCs.
 - **Quiet**: low idle CPU, lives in the system tray (Windows) or menu bar (macOS), optional launch at login.
-- **Privacy first**: no account, no telemetry, no ads. Hardware data never leaves your computer. See the [privacy policy](https://talhazahid.github.io/deskstats/privacy.html).
+- **Privacy first**: no account and no ads. Windows users can opt into anonymous installation and activity counts. Hardware data stays on your computer. See the [privacy policy](https://talhazahid.github.io/deskstats/privacy.html).
 
 ## Install
 

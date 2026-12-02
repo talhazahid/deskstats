@@ -32,6 +32,7 @@ public sealed class MetricsService : IMetricsService
     // ARM PCs (Snapdragon): the PawnIO driver cannot help there, so never suggest it.
     private readonly bool _sensorsUnsupported =
         System.Runtime.InteropServices.RuntimeInformation.OSArchitecture == System.Runtime.InteropServices.Architecture.Arm64;
+    private readonly bool _isPackaged = SensorDriver.IsPackaged;
     private string? _sensorHint;
     private Timer? _timer;
     private bool _running;
@@ -391,10 +392,12 @@ public sealed class MetricsService : IMetricsService
         var drives = _options.IncludeDrives ? _driveSampler?.ReadAll() ?? new List<DriveReading>() : new List<DriveReading>();
         var adapters = _options.IncludeNetwork ? _networkSampler?.ReadAll() ?? new List<NetworkAdapterReading>() : new List<NetworkAdapterReading>();
 
+        bool showSensorHint = !_sensorsUnsupported &&
+            (cpu?.PackagePowerW is null || (_isPackaged && cpu?.TemperatureC is null));
         return new MetricsSnapshot(
             DateTimeOffset.Now, cpu, ram, gpus ?? new List<GpuReading>(), drives, adapters,
             sensors ?? new List<SensorReading>(),
-            cpu?.PackagePowerW is null && !_sensorsUnsupported ? _sensorHint : null);
+            showSensorHint ? _sensorHint : null);
     }
 
     public void Dispose()

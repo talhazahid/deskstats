@@ -9,6 +9,10 @@ public sealed class AppSettings
 {
     public string InstallationInstance { get; set; } = string.Empty;
     public bool AutomaticUpdates { get; set; } = true;
+    public bool ShareUsageStats { get; set; }
+    public bool UsageStatsChoiceMade { get; set; }
+    public string UsageInstallationId { get; set; } = string.Empty;
+    public string UsageInstallationToken { get; set; } = string.Empty;
     public int WidgetPaddingLeft { get; set; } = 10;
     public int WidgetPaddingRight { get; set; } = 10;
     public int WidgetPaddingTop { get; set; } = 10;

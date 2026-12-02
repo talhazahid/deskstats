@@ -70,7 +70,7 @@ public sealed record NetworkAdapterReading(
 /// One raw sensor (temperature / fan / power) for the Sensors widget.
 /// <paramref name="Kind"/> is "temperature" (°C), "fan" (RPM) or "power" (W).
 /// </summary>
-public sealed record SensorReading(string Group, string Name, string Kind, double Value);
+public sealed record SensorReading(string Group, string Name, string Kind, double Value, string? Id = null);
 
 /// <summary>
 /// Immutable snapshot of every monitored component at one moment in time.

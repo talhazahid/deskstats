@@ -23,9 +23,9 @@
   </nav>
   <div class="wrap policy">
 <h1>Privacy Policy</h1>
-    <p class="meta">Effective date: October 17, 2026 · Applies to the DeskStats app for Windows</p>
+    <p class="meta">Effective date: December 2, 2026 · Applies to the DeskStats app for Windows</p>
 
-    <p>DeskStats is a desktop app that shows your PC's hardware readings (CPU, GPU, memory, storage, network and sensors) in widgets. This policy explains what information the app uses and where it goes. In short: <b>DeskStats has no account, no analytics, no tracking and no ads. Your hardware readings never leave your PC.</b></p>
+    <p>DeskStats is a desktop app that shows your PC's hardware readings (CPU, GPU, memory, storage, network and sensors) in widgets. This policy explains what information the app uses and where it goes. In short: <b>DeskStats has no account and no ads. Hardware readings stay on your PC. Windows users can choose to share installation and activity counts.</b></p>
 
     <h2>1. Information that stays on your PC</h2>
     <p>To work, DeskStats reads information locally from Windows and your hardware. This information is shown on your screen and is <b>not sent to us or anyone else</b>:</p>
@@ -43,7 +43,7 @@
     <p>You can delete this folder at any time. Uninstalling DeskStats keeps it so your settings survive a reinstall; delete it manually to remove everything.</p>
 
     <h2>2. Optional online features</h2>
-    <p>DeskStats only connects to the internet for the features below, and only while you use them. No personal identifiers, hardware data or usage data are included in these requests.</p>
+    <p>DeskStats only connects to the internet for the features below, and only while you use them. Each feature sends only the information described below.</p>
     <table>
       <tr><th>Feature</th><th>Service contacted</th><th>What is sent</th></tr>
       <tr>
@@ -64,10 +64,14 @@
     </table>
     <p>Like any internet request, these services can see your IP address while they answer. Their own privacy policies apply to those requests. DeskStats does not send them anything else.</p>
 
+    <h2>Optional installation and activity counts</h2>
+    <p>Starting with Windows version 1.0.34, DeskStats asks whether you want to share usage counts. The default answer is No. If you enable sharing, the app sends a random installation ID, an installation-specific verification token, app version and edition on launch and every five minutes while it runs. The service records first and last contact times and daily activity. The token is stored as a hash on the server. The ID identifies a Windows user profile installation, not a person or a physical computer.</p>
+    <p>The endpoint is https://deskstats-stats.talha-zahid86.chatgpt.site, hosted using Sites and Cloudflare. Network providers process IP addresses to handle requests. Our counting database does not store raw IP addresses, hardware IDs, names, email addresses, files, or sensor values. Temporary keyed request-limit hashes expire after 15 minutes and are removed during later collection requests.</p>
+    <p>First/last contact and version records are retained for installation totals. Daily activity is retained for 90 days. You can stop future reports immediately in App settings by clearing Share anonymous installation and activity counts. Existing aggregate history is retained. Older versions and users who decline sharing are excluded from these counts.</p>
     <h2>3. What we do not do</h2>
     <ul>
       <li>We do not collect, store or sell personal information.</li>
-      <li>We do not use analytics, telemetry, crash reporting services, advertising or tracking.</li>
+      <li>Usage sharing is optional and starts only after you choose Yes or enable it in App settings. Hardware readings and personal files are excluded.</li>
       <li>We do not create user accounts or ask for your name or e-mail.</li>
     </ul>
 
@@ -75,7 +79,7 @@
     <p>DeskStats asks for administrator rights because Windows only allows hardware sensors (such as CPU temperature) to be read with them. The optional PawnIO driver is used for the same purpose. These rights are used only to read hardware sensors and to install that driver when you ask for it.</p>
 
     <h2>5. Children</h2>
-    <p>DeskStats does not knowingly collect any information from anyone, including children.</p>
+    <p>The app requires consent before sending the optional usage counts described above.</p>
 
     <h2>6. Changes to this policy</h2>
     <p>If this policy changes, the updated version will be published on this page with a new effective date.</p>

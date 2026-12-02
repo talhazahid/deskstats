@@ -945,6 +945,12 @@ public sealed class WidgetWindow : Window, IWidgetHost
         var settings = new MenuItem { Header = "Settings…" };
         settings.Click += (_, _) => _layout.OpenSettings(_instance.Id);
         menu.Items.Add(settings);
+        if (_instance.Settings is SysDash.Widgets.Sensors.SensorsSettings)
+        {
+            var chooseSensors = new MenuItem { Header = "Choose sensors…" };
+            chooseSensors.Click += (_, _) => _layout.OpenSensorSelection(_instance.Id);
+            menu.Items.Add(chooseSensors);
+        }
 
         var dock = new MenuItem { Header = "Dock to sidebar" };
         dock.Click += (_, _) => _layout.DockInstance(_instance.Id);
