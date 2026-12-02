@@ -10,6 +10,7 @@
 <p id="error" role="alert" class="error"></p>
 <div class="cards"><div class="card">Reporting installations<strong id="total">—</strong></div><div class="card">Active · 15 minutes<strong id="online">—</strong></div><div class="card">Active · 24 hours<strong id="day">—</strong></div><div class="card">Active · 7 days<strong id="week">—</strong></div><div class="card">Active · 30 days<strong id="month">—</strong></div></div>
 <div class="grid"><section class="panel"><h2>Daily active installations</h2><small>Last 30 days · UTC</small><div id="chart" class="bars" aria-label="Daily activity chart"></div><div class="axis"><span id="from"></span><span id="to"></span></div><p id="empty">Counts appear when a supported app version runs with usage sharing enabled.</p></section><section class="panel"><h2>App versions</h2><div class="tablewrap"><table><thead><tr><th>Version</th><th>Edition</th><th>Installs</th><th>7d active</th></tr></thead><tbody id="versions"></tbody></table></div></section></div>
+<section class="panel" style="margin-top:24px"><h2>Countries</h2><small>Approximate location from the most recent connection · active in the last 7 days</small><div class="tablewrap"><table><thead><tr><th>Country</th><th>Installations</th><th>7d active</th></tr></thead><tbody id="countries"></tbody></table></div><p id="countriesEmpty">Country data appears after an installation next connects.</p></section>
 <p class="footer">Counts cover installations with usage sharing enabled. Each Windows user profile has a random installation ID. Repeated launches and updates count once. A heartbeat is sent every 5 minutes while DeskStats runs. Older app versions, offline installations and users who turn sharing off are excluded. Historical totals and exact physical PC counts are unavailable.</p></section></main>
 <script>
 const api='https://deskstats-stats.talha-zahid86.chatgpt.site';
@@ -27,6 +28,10 @@ async function load(){
  el('chart').replaceChildren(...values.map(row=>{const bar=document.createElement('div');bar.className='bar';bar.style.height=(row.value/max*100)+'%';bar.title=row.day+' · '+row.value+' active';return bar;}));
  el('from').textContent=values[0].day;el('to').textContent=values[29].day;el('empty').hidden=data.counts.total>0;
  el('versions').replaceChildren(...data.versions.map(row=>{const tr=document.createElement('tr');for(const value of [row.version,row.channel,row.installations,row.active]){const td=document.createElement('td');td.textContent=value;tr.append(td);}return tr;}));
+ const regionNames=new Intl.DisplayNames(['en'],{type:'region'});
+ const countries=data.countries||[];
+ el('countries').replaceChildren(...countries.map(row=>{const tr=document.createElement('tr');let name='Unknown';if(row.country){try{name=regionNames.of(row.country)||row.country;}catch{name=row.country;}}for(const value of [name,row.installations,row.active]){const td=document.createElement('td');td.textContent=value;tr.append(td);}return tr;}));
+ el('countriesEmpty').hidden=countries.some(row=>row.country);
  el('login').hidden=true;el('content').hidden=false;el('error').textContent='';
 }
 el('form').addEventListener('submit',async event=>{event.preventDefault();el('signin').disabled=true;try{authorization='Basic '+btoa(el('user').value+':'+el('password').value);await load();el('password').value='';el('loginError').textContent='';}catch(error){authorization='';el('loginError').textContent=error.message;}finally{el('signin').disabled=false;}});
