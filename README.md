@@ -7,7 +7,7 @@
 **Free, open-source system monitor widgets for Windows and macOS (Apple Silicon).**
 **CPU, GPU, memory, temperatures, network and storage, floating on your desktop or docked in a sidebar.**
 
-[![Download for Windows](https://img.shields.io/badge/Download-Windows%2010%20%7C%2011-3d8bff?style=for-the-badge&logo=windows11&logoColor=white)](https://talhazahid.github.io/deskstats/downloads/DeskStats-Setup-1.0.17.exe)
+[![Download for Windows](https://img.shields.io/badge/Download-Windows%2010%20%7C%2011-3d8bff?style=for-the-badge&logo=windows11&logoColor=white)](https://talhazahid.github.io/deskstats/downloads/DeskStats-Setup-1.0.36.exe)
 &nbsp;
 [![Download for Mac](https://img.shields.io/badge/Download-Mac%20(Apple%20Silicon)-e8f1ff?style=for-the-badge&logo=apple&logoColor=black)](https://github.com/talhazahid/deskstats/releases/download/macos-v1.0.14/DeskStats-1.0.14-arm64.dmg)
 &nbsp;
@@ -42,7 +42,7 @@ that you can
 | **Hardware** | Intel, AMD, NVIDIA, Intel Arc, laptops and desktops | Apple Silicon: M1, M2, M3, M4, M5 (all Pro/Max/Ultra variants) |
 | **Lives in** | System tray | Menu bar |
 | **Sensors via** | LibreHardwareMonitor + PawnIO driver | macmon (no sudo, no kernel extension) |
-| **Download** | [Windows installer (.exe)](https://talhazahid.github.io/deskstats/downloads/DeskStats-Setup-1.0.17.exe) | [Mac disk image (.dmg)](https://github.com/talhazahid/deskstats/releases/download/macos-v1.0.14/DeskStats-1.0.14-arm64.dmg) |
+| **Download** | [Windows installer (.exe)](https://talhazahid.github.io/deskstats/downloads/DeskStats-Setup-1.0.36.exe) | [Mac disk image (.dmg)](https://github.com/talhazahid/deskstats/releases/download/macos-v1.0.14/DeskStats-1.0.14-arm64.dmg) |
 | **Source** | [`src/`](src/) (.NET 8, WPF) | [`macos/`](macos/) (Electron) |
 
 Intel Macs are not supported yet.
@@ -127,7 +127,7 @@ Every widget can float on its own or sit in the sidebar, and each one has its ow
 
 ### Windows
 
-1. Download **[`DeskStats-Setup-1.0.17.exe`](https://talhazahid.github.io/deskstats/downloads/DeskStats-Setup-1.0.17.exe)**.
+1. Download **[`DeskStats-Setup-1.0.36.exe`](https://talhazahid.github.io/deskstats/downloads/DeskStats-Setup-1.0.36.exe)**.
 2. Run it and accept the Windows (UAC) prompt.
 3. Launch **DeskStats**. Right-click the tray icon → **Add widget**.
 
