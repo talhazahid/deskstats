@@ -220,8 +220,7 @@ docs/                  GitHub Pages website, compliance notes
 
 DeskStats reads sensors through LibreHardwareMonitor and the PawnIO driver, the same approach used by
 well-known hardware monitors. Some antivirus products can be suspicious of any app that talks to a
-hardware driver. If yours flags DeskStats, add an exclusion for the install folder and report it as a
-false positive to the vendor.
+hardware driver. A detection is not automatically a false positive. If yours flags DeskStats, keep the file quarantined, submit the file and detection details to your antivirus vendor for analysis, and report the issue on GitHub.
 
 ## Credits & lineage
 
