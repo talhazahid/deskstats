@@ -4,6 +4,8 @@
 
 # DeskStats
 
+[English](README.md) · [简体中文](translations/README.zh-CN.md) · [Русский](translations/README.ru.md) · [Español](translations/README.es.md) · [Français](translations/README.fr.md)
+
 **Free, open-source system monitor widgets for Windows and macOS (Apple Silicon).**
 **CPU, GPU, memory, temperatures, network and storage, floating on your desktop or docked in a sidebar.**
 
