@@ -1,0 +1,132 @@
+/* Home page palette. The policy and installer pages keep their original theme. */
+:root {
+  --bg:#090c13; --surface:#131924; --surface-2:#1b2331;
+  --text:#f5f7ff; --muted:#adb8cb; --faint:#98a7be; --accent:#79b4ff;
+  --btn:#2263e8; --btn-text:white; --wash:#337dff21; --wave:#5196ff;
+  --shadow:#0005; --max:1240px;
+}
+[data-theme="light"] {
+  color-scheme:light;
+  --bg:#fff; --surface:#f4f6fa; --surface-2:#e8edf5;
+  --text:#101829; --muted:#506078; --faint:#596981; --accent:#155dde;
+  --ok:#08795e; --wash:#478dff18; --wave:#347afa;
+  --shadow:#182e6026; --line:#192e4f18; --line-2:#192e4f2a;
+}
+a:hover {color:var(--text)}
+.top {
+  background:color-mix(in srgb,var(--bg) 86%,transparent);
+  border:0;
+}
+.top .wrap {height:76px}
+.brand {font-size:21px;letter-spacing:-.045em;font-weight:700}
+.brand img {width:35px;height:35px}
+.links {gap:28px;font-weight:500}
+.gh,.btn,.dl-btn,.card,.chip,.compare,.mac-shots figure,.extras li,.platform li:before {border:0}
+.gh {padding:0}
+#theme {
+  display:grid;place-items:center;cursor:pointer;color:var(--text);
+  background:var(--surface);width:38px;height:38px;border:0;border-radius:50%;
+}
+#theme svg {width:20px}
+.no-js #theme,[data-theme="dark"] .moon,[data-theme="light"] .sun {display:none}
+.btn,.dl-btn,.chip,.contact .ic,.extras li,code,.platform li:before {background:var(--surface-2);color:var(--text)}
+.btn.sm {padding:9px 19px;font-size:14px}
+.btn.primary:hover,.dl-btn.rec:hover {background:#174fc7}
+.btn:not(.primary):hover,#theme:hover,.dl-btn:not(.rec):hover {background:var(--wash);color:var(--accent)}
+.glow {
+  top:76px;height:780px;overflow:hidden;
+  background:radial-gradient(ellipse at 50% 65%,var(--wash),transparent 68%);
+}
+.glow svg {
+  width:100%;height:600px;color:var(--wave);opacity:.32;
+  mask-image:linear-gradient(90deg,black,transparent 29%,transparent 71%,black);
+}
+.hero {padding-top:clamp(44px,5vw,80px)}
+.pill {background:none;border:none;padding:0;font-weight:500}
+.pill i {background:#17bc89;box-shadow:0 0 0 5px #17bc891a}
+.hero h1 {
+  max-width:1150px;margin-top:20px;
+  font-size:clamp(48px,6.1vw,86px);font-weight:700;letter-spacing:-.062em;line-height:1.03;
+}
+.grad {background-image:linear-gradient(110deg,#478aff,#49b7fa)}
+[data-theme="light"] .grad {background-image:linear-gradient(110deg,#154fe1,#0389d0)}
+.lead {max-width:675px;line-height:1.58;text-wrap:balance}
+.dl {margin-top:30px}
+.dl-btn {border-radius:14px;gap:12px;padding:13px 19px;min-width:0}
+.dl-btn svg {width:26px;height:26px}
+.dl-btn small {font-size:12px;margin:0}
+.dl-btn.rec {box-shadow:0 6px 20px #2464ee30}
+.dl-btn.rec small {color:#eef6ff}
+.fine {margin-top:18px;font-size:12.5px}
+.showcase {margin-top:50px;max-width:1120px}
+.showcase .frame {border:0;box-shadow:0 25px 65px -15px var(--shadow),0 0 80px var(--wash)}
+.showcase img {aspect-ratio:2.75;object-position:50% 33%}
+.strip,.strip>div {border:0;text-align:center}
+.strip b {font-size:32px;font-weight:650}
+h2 {letter-spacing:-.05em;font-weight:680;text-wrap:balance}
+.sub {text-wrap:pretty;line-height:1.6}
+.card {background:var(--surface)}
+.feature-previews {gap:24px}
+.preview-copy {padding:30px 28px 20px;min-height:0}
+.feature-icon {display:block;width:30px;height:30px;color:var(--accent)}
+.preview-copy h3 {margin-top:18px;letter-spacing:-.035em;font-size:22px}
+.widget-preview {
+  border:0;margin-top:auto;height:380px;padding:24px;
+  background:radial-gradient(ellipse at bottom,var(--wash),transparent 75%);
+}
+.widget-preview img {filter:drop-shadow(0 12px 14px var(--shadow));transition:transform .35s}
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .preview-card:hover img {transform:translateY(-6px)}
+}
+.mac-shots figure {box-shadow:0 20px 50px var(--shadow)}
+.ticks li:before {content:'✓';color:var(--accent);background:var(--wash);text-align:center;line-height:20px}
+.platform {display:flex;flex-direction:column;align-items:flex-start}
+.platform ol {margin-bottom:28px}
+.platform .btn {margin-top:auto}
+#license .wrap>.inner {border:0;background:var(--surface)}
+.license .card {background:transparent;padding:0}
+.license {gap:44px}
+@media(max-width:980px) {
+  .links {gap:16px}
+  .feature-previews {gap:16px}
+  .glow svg {opacity:.15}
+}
+@media(max-width:720px) {
+  .top .wrap {height:64px;gap:6px}
+  .brand {font-size:18px;gap:6px}
+  .brand img {width:29px;height:29px}
+  .links {gap:10px}
+  .btn.sm {font-size:13px;padding:8px 12px}
+  #star-count {display:none}
+  .hero {padding-top:40px}
+  .hero h1 {font-size:clamp(34px,8.6vw,56px);text-wrap:balance}
+  .pill {font-size:11px;max-width:320px;text-wrap:balance}
+  .pill i {display:none}
+  .lead {font-size:16px;margin-top:18px}
+  .glow svg {height:430px;opacity:.12}
+  .dl {max-width:340px;margin:24px auto 0;gap:10px}
+  .dl-btn {padding:12px 14px}
+  .dl-btn small {font-size:11px}
+  .fine {display:grid;grid-template-columns:auto auto;gap:5px 14px}
+  .showcase {margin-top:32px}
+  .showcase .frame {border-radius:15px}
+  /* Split the four-column screenshot into two rows on narrow screens. */
+  .showcase img {width:200%;max-width:none;aspect-ratio:2.76;object-position:center 33%}
+  .showcase .frame::after {
+    content:"";display:block;aspect-ratio:1.38;
+    background:url("assets/shot-widgets.jpg") right 33% / 200% auto no-repeat;
+  }
+  .strip {margin-top:26px}
+  .strip b {font-size:23px}
+  section {padding-top:76px}
+  .widget-preview {height:350px}
+  .wide-preview,.extras {height:auto}
+  .extras ul {gap:6px}
+  .extras li {padding:4px;font-size:11px}
+  .mac-shots {gap:10px}
+}
+@media(max-width:360px) {
+  .top .wrap {padding:0 10px}
+  .links {gap:6px}
+  .dl-btn small {font-size:10px}
+}
