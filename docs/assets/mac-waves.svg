@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 400" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x2="1" y2=".65">
+      <stop stop-color="#92eaff"/><stop offset=".35" stop-color="#4983ff"/>
+      <stop offset=".7" stop-color="#663cee"/><stop offset="1" stop-color="#252482"/>
+    </linearGradient>
+    <linearGradient id="silk" x2=".8" y2=".4">
+      <stop stop-color="#ffb596"/><stop offset=".35" stop-color="#ff699e"/>
+      <stop offset=".67" stop-color="#c253fa"/><stop offset="1" stop-color="#654fff"/>
+    </linearGradient>
+    <linearGradient id="ocean" x2=".3" y2="1">
+      <stop stop-color="#a0faff"/><stop offset=".28" stop-color="#38c7ff"/>
+      <stop offset=".65" stop-color="#206dff"/><stop offset="1" stop-color="#2725ba"/>
+    </linearGradient>
+    <linearGradient id="haze" x2="1" y2=".2">
+      <stop stop-color="#2927b4"/><stop offset=".56" stop-color="#7960ff"/><stop offset="1" stop-color="#fca6fd"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h620v400H0z"/>
+  <path fill="url(#silk)" d="M-30 33C166 254 203-99 655 14V-40H-30Z"/>
+  <path fill="url(#haze)" d="M-40 96C129 340 352 92 663 37V460H-40Z"/>
+  <path fill="url(#sky)" d="M-20 161C114 397 311 308 640 84V430H-20Z"/>
+  <path fill="url(#ocean)" d="M-20 290C165 461 426 388 640 131V430H-20Z"/>
+  <path fill="url(#sky)" d="M213 408Q470 393 635 225V420Z"/>
+</svg>
