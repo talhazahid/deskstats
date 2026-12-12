@@ -1,14 +1,13 @@
 <!doctype html>
-<html lang="en" class="no-js">
+<html lang="en" class="no-js" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>DeskStats: Free CPU, GPU &amp; Temperature Monitor Widgets for Windows and Mac</title>
-  <meta name="description" content="DeskStats is a free, open-source system monitor for Windows 10/11 and Apple Silicon Macs. Live CPU, GPU, RAM, temperature, network and disk widgets on your desktop or in a sidebar.">
-  <meta name="keywords" content="system monitor widget, CPU temperature monitor, GPU monitor, desktop widgets Windows 11, Mac system monitor, Apple Silicon temperature, menu bar system monitor, Sidebar Diagnostics alternative, hardware monitor, free">
+  <title>DeskStats – Free CPU &amp; GPU Monitor Widgets for Windows and Mac</title>
+  <meta name="description" content="Monitor CPU and GPU temperatures, RAM, disk and network activity with free, open-source desktop widgets for Windows 10/11 and Apple Silicon Macs.">
   <link rel="canonical" href="https://talhazahid.github.io/deskstats/">
   <meta name="robots" content="index,follow,max-image-preview:large">
-  <meta name="theme-color" content="#0a0d12">
+  <meta name="theme-color" content="#ffffff">
   <meta name="author" content="Talha Zahid">
   <link rel="icon" href="assets/favicon.png">
   <link rel="apple-touch-icon" href="assets/logo-256.png">
@@ -19,6 +18,7 @@
   <meta property="og:title" content="DeskStats: system monitor widgets for Windows and Mac">
   <meta property="og:description" content="Free, open-source CPU, GPU, memory, temperature and network widgets. Floating on your desktop or docked in a sidebar. Windows 10/11 and Apple Silicon Macs.">
   <meta property="og:image" content="https://talhazahid.github.io/deskstats/assets/og.jpg">
+  <meta property="og:image:alt" content="DeskStats desktop system monitor widgets">
   <meta property="og:image:width" content="1280">
   <meta property="og:image:height" content="640">
   <meta name="twitter:card" content="summary_large_image">
@@ -31,18 +31,16 @@
   <link rel="preload" as="image" href="assets/shot-widgets.jpg">
   <script>
     (function () {
-      const system = matchMedia('(prefers-color-scheme: dark)');
       let choice;
       try { choice = localStorage.getItem('deskstats-theme'); } catch {}
       function apply() {
-        const theme = choice || (system.matches ? 'dark' : 'light');
+        const theme = choice === 'dark' ? 'dark' : 'light';
         document.documentElement.dataset.theme = theme;
         document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#090c13' : '#ffffff';
         const toggle = document.querySelector('#theme');
         if (toggle) toggle.setAttribute('aria-pressed', String(theme === 'dark'));
       }
       apply();
-      system.addEventListener('change', apply);
       document.addEventListener('DOMContentLoaded', function () {
         apply();
         document.querySelector('#theme').addEventListener('click', function () {
@@ -54,7 +52,7 @@
     })();
   </script>
   <link rel="stylesheet" href="style.css?v=20261024-mac2">
-  <link rel="stylesheet" href="home.css?v=20261212">
+  <link rel="stylesheet" href="home.css?v=20261212b">
 
   <script type="application/ld+json">
   {
@@ -68,7 +66,7 @@
     "url": "https://talhazahid.github.io/deskstats/",
     "image": "https://talhazahid.github.io/deskstats/assets/og.jpg",
     "screenshot": "https://talhazahid.github.io/deskstats/assets/shot-widgets.jpg",
-    "softwareVersion": "1.0.36",
+    "featureList": ["CPU and GPU temperature monitoring", "RAM and process usage", "Network and disk activity", "Floating desktop widgets and sidebar"],
     "license": "https://www.gnu.org/licenses/gpl-3.0.html",
     "isAccessibleForFree": true,
     "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
@@ -77,7 +75,7 @@
       "https://github.com/talhazahid/deskstats/releases/download/macos-v1.0.14/DeskStats-1.0.14-arm64.dmg"
     ],
     "author": { "@type": "Person", "name": "Talha Zahid", "url": "https://github.com/talhazahid", "sameAs": ["https://x.com/talhazahid56"] },
-    "codeRepository": "https://github.com/talhazahid/deskstats"
+    "sameAs": "https://github.com/talhazahid/deskstats"
   }
   </script>
   <script type="application/ld+json">
@@ -86,12 +84,15 @@
     "@type": "FAQPage",
     "mainEntity": [
       {"@type":"Question","name":"Is DeskStats free?","acceptedAnswer":{"@type":"Answer","text":"Yes. DeskStats is free and open source under the GPLv3 license, on both Windows and macOS. There is no account and no ads. Windows usage counts are enabled by default and can be disabled in App settings."}},
-      {"@type":"Question","name":"Does DeskStats work on Mac?","acceptedAnswer":{"@type":"Answer","text":"Yes. The macOS version runs on Apple Silicon Macs (M1, M2, M3, M4 and M5) with macOS 11 Big Sur or later. It shows CPU and GPU load, clocks, power, temperatures, core voltage, memory, network, storage and Now Playing, and lives in the menu bar."}},
-      {"@type":"Question","name":"Can I see CPU temperature on a MacBook Air?","acceptedAnswer":{"@type":"Answer","text":"Yes. DeskStats reads CPU and GPU temperatures on Apple Silicon without sudo or extra drivers. MacBook Air has no fan, so DeskStats shows No fan instead of a fake 0 RPM reading."}},
+      {"@type":"Question","name":"Does DeskStats work on Mac?","acceptedAnswer":{"@type":"Answer","text":"Yes. The macOS version runs on Apple Silicon Macs (M1, M2, M3, M4 and M5) with macOS 11 Big Sur or later. It lives in the menu bar and shows CPU and GPU load, clocks, power, temperatures, core voltage, memory, network, storage and Now Playing. Intel Macs are not supported yet."}},
+      {"@type":"Question","name":"Can I see CPU temperature on a MacBook Air?","acceptedAnswer":{"@type":"Answer","text":"Yes. DeskStats reads CPU and GPU temperatures on Apple Silicon without sudo or extra drivers. MacBook Air has no fan, so DeskStats shows “No fan” instead of a fake 0 RPM reading."}},
+      {"@type":"Question","name":"macOS says the app can't be opened. What do I do?","acceptedAnswer":{"@type":"Answer","text":"DeskStats is free and isn't notarized by Apple, so the first launch needs one extra step: right-click the app → Open → Open, or go to System Settings → Privacy & Security → Open Anyway. Move the app into Applications first. Running it from Downloads makes macOS ask for folder access before it starts."}},
       {"@type":"Question","name":"Which Windows versions are supported?","acceptedAnswer":{"@type":"Answer","text":"Windows 10 (version 2004 or later) and Windows 11, 64-bit. You do not need to install .NET."}},
-      {"@type":"Question","name":"Why does the Windows version need administrator rights?","acceptedAnswer":{"@type":"Answer","text":"Windows only lets apps read hardware sensors such as CPU temperature with elevated rights. The installer also adds the free, signed PawnIO driver used to read CPU sensors. Both are used only to read sensors."}},
-      {"@type":"Question","name":"Is DeskStats a Sidebar Diagnostics alternative?","acceptedAnswer":{"@type":"Answer","text":"Yes. DeskStats is a new take on the idea behind Sidebar Diagnostics, rebuilt as a widget platform with floating widgets, a docked sidebar, themes and a macOS version. It credits Sidebar Diagnostics (GPLv3) and is not affiliated with it."}},
-      {"@type":"Question","name":"Does DeskStats collect my data?","acceptedAnswer":{"@type":"Answer","text":"No. Hardware readings never leave your computer. Optional weather and public-IP features contact their providers, and update checks can be turned off."}}
+      {"@type":"Question","name":"Why does the Windows version need administrator rights?","acceptedAnswer":{"@type":"Answer","text":"Windows only lets apps read hardware sensors, such as CPU temperature, with elevated rights. The installer also adds the free, signed PawnIO driver (if it isn't already there) that DeskStats uses to read CPU sensors. Both are used only to read sensors."}},
+      {"@type":"Question","name":"Does it collect my data?","acceptedAnswer":{"@type":"Answer","text":"Hardware readings stay on your computer. Windows usage sharing sends a random installation ID, app version and edition for installation and activity counts. It is enabled by default. Usage sharing and update checks can be turned off in settings. Optional weather and public-IP features contact their providers. Read the privacy policy."}},
+      {"@type":"Question","name":"Will my widgets survive an update?","acceptedAnswer":{"@type":"Answer","text":"Yes. Updates keep your widgets, sizes and screen positions. A fresh reinstall starts with hardware defaults and archives your previous layout."}},
+      {"@type":"Question","name":"My antivirus flags the Windows installer. Is it safe?","acceptedAnswer":{"@type":"Answer","text":"DeskStats reads sensors through LibreHardwareMonitor and the PawnIO driver, like other well-known hardware monitors. Some antivirus programs are cautious about anything that talks to a hardware driver. Check the detection details and report a suspected false positive to your security vendor. Don't bypass a warning without looking into it."}},
+      {"@type":"Question","name":"Is DeskStats a Sidebar Diagnostics alternative?","acceptedAnswer":{"@type":"Answer","text":"Yes. DeskStats is a new take on the idea behind Sidebar Diagnostics, rebuilt as a widget platform with floating widgets, a docked sidebar, themes and a macOS version. It adapts parts of Sidebar Diagnostics' logic (GPLv3) and credits it below. It is not affiliated with the original project or its author."}}
     ]
   }
   </script>
@@ -232,24 +233,31 @@
           <span class="eyebrow">Get started</span>
           <h2>Up and running in a minute.</h2>
         </div>
+        <div class="os-picker" role="group" aria-label="Installation guide" hidden><button type="button" aria-controls="setup-win"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5 10.5 4.4v7.1H3zm0 13 7.5 1.1v-7H3zm8.4 1.2L21 21v-8.4h-9.6zm0-15.4v7.2H21V3z"/></svg>Windows</button><button type="button" aria-controls="setup-mac"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.37 12.6c-.02-2.25 1.84-3.33 1.92-3.38-1.05-1.53-2.68-1.74-3.26-1.76-1.39-.14-2.71.82-3.42.82-.7 0-1.79-.8-2.94-.78-1.51.02-2.91.88-3.69 2.24-1.57 2.73-.4 6.77 1.13 8.98.75 1.08 1.64 2.3 2.81 2.25 1.13-.05 1.55-.73 2.92-.73 1.36 0 1.75.73 2.94.71 1.21-.02 1.98-1.1 2.72-2.19.86-1.25 1.21-2.47 1.23-2.53-.03-.01-2.35-.9-2.36-3.63zM14.12 6c.62-.75 1.04-1.8.93-2.84-.9.04-1.98.6-2.62 1.35-.58.66-1.08 1.72-.95 2.74 1 .08 2.02-.51 2.64-1.25z"/></svg>macOS</button></div>
         <div class="platforms">
-          <div class="card platform rv">
-            <h3><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5 10.5 4.4v7.1H3zm0 13 7.5 1.1v-7H3zm8.4 1.2L21 21v-8.4h-9.6zm0-15.4v7.2H21V3z"/></svg>Windows</h3>
-            <ol>
-              <li>Run the <b>DeskStats installer</b>. The sensor driver is included and your hardware widgets appear on first launch.</li>
-              <li>Right-click the tray icon → <code>Add widget</code>. Drag widgets anywhere, or choose <code>Switch to Sidebar</code>.</li>
-              <li>Pick Regular or Large, light or dark, and the opacity you like. Your layout is saved.</li>
-            </ol>
-            <a class="btn primary" href="https://talhazahid.github.io/deskstats/downloads/DeskStats-Setup-1.0.36.exe">Download for Windows</a>
+          <div class="platform" id="setup-win">
+            <div class="guide-copy">
+              <h3><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5 10.5 4.4v7.1H3zm0 13 7.5 1.1v-7H3zm8.4 1.2L21 21v-8.4h-9.6zm0-15.4v7.2H21V3z"/></svg>Windows</h3>
+              <ol>
+                <li>Run the <b>DeskStats installer</b>. The sensor driver is included and your hardware widgets appear on first launch.</li>
+                <li>Right-click the tray icon → <code>Add widget</code>. Drag widgets anywhere, or choose <code>Switch to Sidebar</code>.</li>
+                <li>Pick Regular or Large, light or dark, and the opacity you like. Your layout is saved.</li>
+              </ol>
+              <a class="btn primary" href="https://talhazahid.github.io/deskstats/downloads/DeskStats-Setup-1.0.36.exe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Download for Windows</a>
+            </div>
+            <div class="guide-art"><img src="assets/shot-customize.jpg" width="1600" height="900" alt="Desktop widget settings and theme menu in DeskStats for Windows" loading="lazy"></div>
           </div>
-          <div class="card platform rv">
-            <h3><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.37 12.6c-.02-2.25 1.84-3.33 1.92-3.38-1.05-1.53-2.68-1.74-3.26-1.76-1.39-.14-2.71.82-3.42.82-.7 0-1.79-.8-2.94-.78-1.51.02-2.91.88-3.69 2.24-1.57 2.73-.4 6.77 1.13 8.98.75 1.08 1.64 2.3 2.81 2.25 1.13-.05 1.55-.73 2.92-.73 1.36 0 1.75.73 2.94.71 1.21-.02 1.98-1.1 2.72-2.19.86-1.25 1.21-2.47 1.23-2.53-.03-.01-2.35-.9-2.36-3.63zM14.12 6c.62-.75 1.04-1.8.93-2.84-.9.04-1.98.6-2.62 1.35-.58.66-1.08 1.72-.95 2.74 1 .08 2.02-.51 2.64-1.25z"/></svg>macOS</h3>
-            <ol>
-              <li>Open the <b>.dmg</b> and drag <b>DeskStats</b> into <b>Applications</b>.</li>
-              <li>The first time, right-click DeskStats → <b>Open</b> → <b>Open</b> (or System Settings → Privacy &amp; Security → <b>Open Anyway</b>). The app is free and not notarized by Apple.</li>
-              <li>Find the DeskStats icon in the menu bar and add widgets from there.</li>
-            </ol>
-            <a class="btn primary" href="https://github.com/talhazahid/deskstats/releases/download/macos-v1.0.14/DeskStats-1.0.14-arm64.dmg">Download for Mac</a>
+          <div class="platform" id="setup-mac">
+            <div class="guide-copy">
+              <h3><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.37 12.6c-.02-2.25 1.84-3.33 1.92-3.38-1.05-1.53-2.68-1.74-3.26-1.76-1.39-.14-2.71.82-3.42.82-.7 0-1.79-.8-2.94-.78-1.51.02-2.91.88-3.69 2.24-1.57 2.73-.4 6.77 1.13 8.98.75 1.08 1.64 2.3 2.81 2.25 1.13-.05 1.55-.73 2.92-.73 1.36 0 1.75.73 2.94.71 1.21-.02 1.98-1.1 2.72-2.19.86-1.25 1.21-2.47 1.23-2.53-.03-.01-2.35-.9-2.36-3.63zM14.12 6c.62-.75 1.04-1.8.93-2.84-.9.04-1.98.6-2.62 1.35-.58.66-1.08 1.72-.95 2.74 1 .08 2.02-.51 2.64-1.25z"/></svg>macOS</h3>
+              <ol>
+                <li>Open the <b>.dmg</b> and drag <b>DeskStats</b> into <b>Applications</b>.</li>
+                <li>The first time, right-click DeskStats → <b>Open</b> → <b>Open</b> (or System Settings → Privacy &amp; Security → <b>Open Anyway</b>). The app is free and not notarized by Apple.</li>
+                <li>Find the DeskStats icon in the menu bar and add widgets from there.</li>
+              </ol>
+              <a class="btn primary" href="https://github.com/talhazahid/deskstats/releases/download/macos-v1.0.14/DeskStats-1.0.14-arm64.dmg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Download for Mac</a>
+            </div>
+            <div class="guide-art"><img src="assets/mac-sidebar.jpg" width="640" height="1560" alt="DeskStats sidebar on Apple Silicon" loading="lazy"><img src="assets/mac-sensors.jpg" width="640" height="440" alt="Mac temperature sensors" loading="lazy"></div>
           </div>
         </div>
       </div>
@@ -302,13 +310,14 @@
 
     <section id="license">
       <div class="wrap">
-        <div class="inner rv">
-          <div class="head left" style="margin-bottom:0">
+        <div class="inner">
+          <div class="head left">
             <span class="eyebrow">Open source</span>
-            <h2>Open source. Open to your ideas.</h2>
+            <h2>Open source. <br>Open to your ideas.</h2>
             <p class="sub">Free to use, inspect and improve. Built in the open under GPLv3, with credit to the projects that made it possible.</p>
-            <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:26px"><a class="btn primary" href="https://github.com/talhazahid/deskstats">Explore the source</a><a class="btn" href="https://github.com/talhazahid/deskstats/issues">Share an idea</a></div>
+            <div class="source-actions"><a class="btn primary" href="https://github.com/talhazahid/deskstats"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.22 1.87.87 2.33.66.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>Explore the source</a><a class="btn" href="https://github.com/talhazahid/deskstats/issues">Share an idea</a></div>
           </div>
+          <div class="branch-art" aria-hidden="true"><img src="assets/logo-256.png" alt="" width="80" height="80" loading="lazy"></div>
           <div class="license">
             <div class="card">
               <h3>What the license means</h3>
@@ -410,6 +419,20 @@
           M1450 ${340+i*6} C1250 ${390-i*12} 1270 ${75+i*11} 930 475`);
         wave.append(line);
       }
+
+      const guides = document.querySelectorAll('.platform');
+      const picker = document.querySelector('.os-picker');
+      function showGuide(id) {
+        guides.forEach(guide => { guide.hidden = guide.id !== id; });
+        picker.querySelectorAll('button').forEach(button => {
+          button.setAttribute('aria-pressed', String(button.getAttribute('aria-controls') === id));
+        });
+      }
+      picker.querySelectorAll('button').forEach(button => {
+        button.addEventListener('click', () => showGuide(button.getAttribute('aria-controls')));
+      });
+      showGuide(os === 'mac' ? 'setup-mac' : 'setup-win');
+      picker.hidden = false;
 
       var els = document.querySelectorAll('.rv');
       if ('IntersectionObserver' in window) {
