@@ -29,6 +29,22 @@ internal static class ClockChecks
             view.Arrange(new Rect(view.DesiredSize));
             if (((SolidColorBrush)((Border)view.Content).Background).Color.A != 255 || view.ActualHeight > 460) return 3;
         }
+        var pickerType = typeof(ThreadMarshaller).Assembly.GetType("SysDash.App.ClockPicker", true)!;
+        var picker = (UserControl)Activator.CreateInstance(pickerType, new List<string> { "UTC" })!;
+        var panel = (StackPanel)picker.Content;
+        var bar = (DockPanel)panel.Children[1];
+        var input = (TextBox)bar.Children[1];
+        var add = (Button)bar.Children[0];
+        var entries = (List<string>)pickerType.GetProperty("Entries")!.GetValue(picker)!;
+        foreach (var name in new[] { "Lahore", "Pakistan", "London", "Tokyo", "Sydney", "Dubai", "New York", "Paris", "Berlin",
+            "Toronto", "Delhi", "Chicago", "Manila", "Seattle", "Singapore", "Rome", "Madrid", "Bangkok", "Dublin" })
+        {
+            input.Text = name;
+            if (!add.IsEnabled) throw new Exception("No result for " + name);
+            add.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Console.WriteLine(entries.Last());
+        }
+        if (entries.Count != 20 || input.IsEnabled || !entries[1].Contains("|Lahore|")) return 4;
         Console.WriteLine("Clock checks passed");
         return 0;
     }

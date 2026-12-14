@@ -6,7 +6,7 @@
 
 [English](../README.md) · [简体中文](README.zh-CN.md) · [Русский](README.ru.md) · [Español](README.es.md) · [Français](README.fr.md)
 
-[Windows (.exe)](https://talhazahid.github.io/deskstats/downloads/DeskStats-Setup-1.0.36.exe) · [macOS (.dmg)](https://github.com/talhazahid/deskstats/releases/download/macos-v1.0.14/DeskStats-1.0.14-arm64.dmg) · [Website](https://talhazahid.github.io/deskstats/)
+[Windows (.exe)](https://talhazahid.github.io/deskstats/downloads/DeskStats-Setup-1.0.38.exe) · [macOS (.dmg)](https://github.com/talhazahid/deskstats/releases/download/macos-v1.0.14/DeskStats-1.0.14-arm64.dmg) · [Website](https://talhazahid.github.io/deskstats/)
 
 <img src="../docs/assets/banner.jpg" alt="DeskStats" width="100%">
 
@@ -24,7 +24,7 @@ DeskStats es un monitor de hardware moderno para Windows y macOS. Lee los datos 
 | Hardware | Intel, AMD, NVIDIA, Intel Arc, portátiles y sobremesa | Apple Silicon M1, M2, M3, M4, M5, incluidas variantes Pro/Max/Ultra |
 | Menú | Bandeja del sistema | Barra de menús |
 | Sensores | LibreHardwareMonitor + controlador PawnIO | macmon, sin sudo ni extensión del kernel |
-| Descarga | [Instalador Windows](https://talhazahid.github.io/deskstats/downloads/DeskStats-Setup-1.0.36.exe) | [Imagen de disco Mac](https://github.com/talhazahid/deskstats/releases/download/macos-v1.0.14/DeskStats-1.0.14-arm64.dmg) |
+| Descarga | [Instalador Windows](https://talhazahid.github.io/deskstats/downloads/DeskStats-Setup-1.0.38.exe) | [Imagen de disco Mac](https://github.com/talhazahid/deskstats/releases/download/macos-v1.0.14/DeskStats-1.0.14-arm64.dmg) |
 | Código | [src/](../src/), .NET 8 y WPF | [macos/](../macos/), Electron |
 
 Los Mac Intel todavía no son compatibles.
@@ -103,7 +103,7 @@ Cada widget puede flotar o estar en la barra lateral, con sus propios ajustes, t
 
 ### Windows
 
-1. Descarga [DeskStats-Setup-1.0.36.exe](https://talhazahid.github.io/deskstats/downloads/DeskStats-Setup-1.0.36.exe).
+1. Descarga [DeskStats-Setup-1.0.38.exe](https://talhazahid.github.io/deskstats/downloads/DeskStats-Setup-1.0.38.exe).
 2. Ejecútalo y acepta el aviso UAC.
 3. Abre DeskStats; clic derecho en la bandeja → **Add widget**.
 
