@@ -26,7 +26,7 @@ internal static class Program
             app.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/SysDash.Theming;component/Themes/Base.xaml") });
             app.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/SysDash.Theming;component/Themes/Dark.xaml") });
             SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
-            if (args.Contains("--weather-checks")) return WeatherChecks.Run(output);
+            if (args.Contains("--weather-checks")) return WeatherChecks.Run(output, !args.Contains("--daytime"));
             if (args.Contains("--clock-checks")) return ClockChecks.Run();
             if (args.Contains("--website-previews")) { WebsitePreviews.Render(output); return 0; }
             if (args.Contains("--power-probe")) { PowerProbe.Run(output); return 0; }
@@ -114,4 +114,3 @@ internal static class Program
         }
     }
 }
-

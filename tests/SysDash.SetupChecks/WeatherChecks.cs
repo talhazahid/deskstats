@@ -9,7 +9,7 @@ using SysDash.Widgets.Weather;
 
 internal static class WeatherChecks
 {
-    internal static int Run(string output)
+    internal static int Run(string output, bool night = true)
     {
         using var vm = new WeatherViewModel(new ThreadMarshaller(Dispatcher.CurrentDispatcher),
             new WeatherSettings { LocationName = "Karachi", ShowHourly = false });
@@ -38,10 +38,10 @@ internal static class WeatherChecks
         using (var outputFile = File.Create(Path.Combine(output,"moon-phases.png"))) png.Save(outputFile);
         var view = new WeatherView { DataContext = new {
             vm.Days, vm.ShowDays, vm.ShowHourly, vm.LocationText, HasData = true,
-            Symbol = WeatherSymbol.Create(0,true,new DateTime(2026,12,14,15,0,0,DateTimeKind.Utc)),
+            Symbol = WeatherSymbol.Create(0,night,new DateTime(2026,12,14,15,0,0,DateTimeKind.Utc)),
             TempText = "23.7°", ConditionText = "Clear", HumidityText = "32%", RainChanceText = "0%",
             WindText = "5 km/h ↑", AirText = "48 · Good", DewPointText = "6.2°", VisibilityText = "21 km",
-            FeelsLikeText = "22.0°", UvText = "0", UpdatedText = "Updated 20:00"
+            FeelsLikeText = "22.0°", UvText = "0", UpdatedText = night ? "Updated 20:00" : "Updated 12:00"
         }};
         CardAppearance.Apply(view,1,false);
         view.Measure(new Size(344,double.PositiveInfinity));
@@ -52,7 +52,7 @@ internal static class WeatherChecks
         image.Render(view);
         var encoder = new PngBitmapEncoder();
         encoder.Frames.Add(BitmapFrame.Create(image));
-        using var file = File.Create(Path.Combine(output,"weather.png"));
+        using var file = File.Create(Path.Combine(output,night ? "weather.png" : "sun-preview.png"));
         encoder.Save(file);
         Console.WriteLine("Weather checks passed");
         return 0;

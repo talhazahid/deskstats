@@ -15,4 +15,5 @@
   <ItemGroup><InternalsVisibleTo Include="SysDash.SetupChecks" /></ItemGroup>
   <ItemGroup><EmbeddedResource Include="Timezone/Cities.txt" LogicalName="WorldClock.Cities" /></ItemGroup>
   <ItemGroup><EmbeddedResource Include="Weather/lroc_color_2k.jpg" LogicalName="Weather.LunarMap" /></ItemGroup>
+  <ItemGroup><EmbeddedResource Include="Weather/solar-304.jpg" LogicalName="Weather.SolarMap" /></ItemGroup>
 </Project>

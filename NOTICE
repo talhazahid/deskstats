@@ -87,3 +87,8 @@ NASA's Scientific Visualization Studio, CGI Moon Kit, Ernie Wright.
 Lunar Reconnaissance Orbiter Camera (LROC), NASA/GSFC/Arizona State University.
 https://svs.gsfc.nasa.gov/4720/ (lroc_color_2k.jpg)
 DeskStats renders the map with simulated illumination.
+
+Weather widget solar surface
+Courtesy of NASA/SDO and the AIA, EVE, and HMI science teams.
+https://sdo.gsfc.nasa.gov/data/ (AIA 304 Å, 14 December 2026, 13:45 UTC)
+DeskStats uses a golden-yellow rendering of the intensity map.

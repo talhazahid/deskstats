@@ -20,7 +20,7 @@ public sealed class WeatherIcon : FrameworkElement
         "M13 45 A10 10 0 0 1 14 25 A15 15 0 0 1 43 23 A11 11 0 1 1 48 45 Z");
     private static readonly Geometry Lightning = Geometry.Parse("M32 36 L23 51 H31 L28 63 L43 45 H35 L40 36 Z");
     private static readonly Color Silver = Color.FromRgb(193, 211, 232);
-    private static readonly Color Gold = Color.FromRgb(255, 177, 33);
+    private static readonly Lazy<BitmapSource> SolarDisk = new(RenderSun);
 
     protected override void OnRender(DrawingContext dc)
     {
@@ -74,15 +74,35 @@ public sealed class WeatherIcon : FrameworkElement
     }
 
     private static void Sun(DrawingContext dc)
+        => dc.DrawImage(SolarDisk.Value, new Rect(0, 0, 64, 64));
+
+    // Map the intensity of the embedded SDO 304 Å observation to a yellow palette.
+    // The visible limb in this frame is 207 pixels from the center.
+    private static BitmapSource RenderSun()
     {
-        var pen = new Pen(new SolidColorBrush(Gold), 4) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
-        for (int i = 0; i < 8; ++i)
+        using var stream = typeof(WeatherIcon).Assembly.GetManifestResourceStream("Weather.SolarMap")!;
+        var frame = BitmapFrame.Create(stream, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
+        var photo = new FormatConvertedBitmap(frame, PixelFormats.Bgra32, null, 0);
+        int size = photo.PixelWidth;
+        var pixels = new byte[size * size * 4];
+        photo.CopyPixels(pixels, size * 4, 0);
+        for (int i = 0; i < size * size; i++)
         {
-            dc.PushTransform(new RotateTransform(i * 45,32,32));
-            dc.DrawLine(pen,new(32,3),new(32,9));
-            dc.Pop();
+            double x = i % size + .5 - size / 2.0, y = i / size + .5 - size / 2.0;
+            double r = Math.Sqrt(x*x + y*y) / 207;
+            int n = i * 4;
+            double light = Math.Clamp((pixels[n+2] + .65*pixels[n+1] - 85) / 177, 0, 1);
+            double glow = Math.Max(0, 1 - (r - 1) / .21);
+            double alpha = r <= 1 ? 1 : Math.Min(1, glow * glow * (.52 + light));
+            double value = Math.Clamp(light + .15 * (1 - r*r), 0, 1);
+            pixels[n] = (byte)(alpha * (8 + 178 * value * value));
+            pixels[n+1] = (byte)(alpha * (162 + 92 * Math.Sqrt(value)));
+            pixels[n+2] = (byte)(alpha * 255);
+            pixels[n+3] = (byte)(alpha * 255);
         }
-        dc.DrawEllipse(new RadialGradientBrush(Colors.LemonChiffon,Gold),null,new(32,32),18,18);
+        var result = BitmapSource.Create(size, size, 96, 96, PixelFormats.Pbgra32, null, pixels, size * 4);
+        result.Freeze();
+        return result;
     }
 
     // Project the LRO equirectangular map onto the visible hemisphere once.
