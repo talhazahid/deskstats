@@ -22,7 +22,7 @@
   <meta property="og:site_name" content="DeskStats">
   <meta property="og:url" content="https://talhazahid.github.io/deskstats/">
   <meta property="og:title" content="DeskStats: system monitor widgets for Windows and Mac">
-  <meta property="og:description" content="Free, open-source CPU, GPU, memory, temperature and network widgets. Floating on your desktop or docked in a sidebar. Windows 10/11 and Apple Silicon Macs.">
+  <meta property="og:description" content="Free CPU, GPU, memory, temperature and network widgets. Floating on your desktop or docked in a sidebar. Windows 10/11 and Apple Silicon Macs.">
   <meta property="og:image" content="https://talhazahid.github.io/deskstats/assets/og.jpg">
   <meta property="og:image:alt" content="DeskStats desktop system monitor widgets">
   <meta property="og:image:width" content="1280">
@@ -31,7 +31,7 @@
   <meta name="twitter:site" content="@talhazahid56">
   <meta name="twitter:creator" content="@talhazahid56">
   <meta name="twitter:title" content="DeskStats: system monitor widgets for Windows and Mac">
-  <meta name="twitter:description" content="Free, open-source CPU, GPU, RAM, temperature and network widgets for Windows 10/11 and Apple Silicon Macs.">
+  <meta name="twitter:description" content="Free CPU, GPU, RAM, temperature and network widgets for Windows 10/11 and Apple Silicon Macs.">
   <meta name="twitter:image" content="https://talhazahid.github.io/deskstats/assets/og.jpg">
 
   <link rel="preload" as="image" href="assets/shot-widgets.jpg">
@@ -68,7 +68,7 @@
     "applicationCategory": "UtilitiesApplication",
     "applicationSubCategory": "System monitor",
     "operatingSystem": "Windows 10, Windows 11, macOS 11 or later (Apple Silicon)",
-    "description": "Free, open-source desktop widgets that show live CPU, GPU, memory, temperature, network and storage readings on Windows and Apple Silicon Macs.",
+    "description": "Free desktop widgets that show live CPU, GPU, memory, temperature, network and storage readings on Windows and Apple Silicon Macs.",
     "url": "https://talhazahid.github.io/deskstats/",
     "image": "https://talhazahid.github.io/deskstats/assets/og.jpg",
     "screenshot": "https://talhazahid.github.io/deskstats/assets/shot-widgets.jpg",
@@ -89,7 +89,7 @@
     "@context": "https://schema.org",
     "@type": "FAQPage",
     "mainEntity": [
-      {"@type":"Question","name":"Is DeskStats free?","acceptedAnswer":{"@type":"Answer","text":"Yes. DeskStats is free and open source under the GPLv3 license, on both Windows and macOS. There is no account and no ads. Windows usage counts are enabled by default and can be disabled in App settings."}},
+      {"@type":"Question","name":"Is DeskStats free?","acceptedAnswer":{"@type":"Answer","text":"Yes. DeskStats is free on Windows and macOS. There is no account and no ads. Windows usage counts are enabled by default and can be disabled in App settings."}},
       {"@type":"Question","name":"Does DeskStats work on Mac?","acceptedAnswer":{"@type":"Answer","text":"Yes. The macOS version runs on Apple Silicon Macs (M1, M2, M3, M4 and M5) with macOS 11 Big Sur or later. It lives in the menu bar and shows CPU and GPU load, clocks, power, temperatures, core voltage, memory, network, storage and Now Playing. Intel Macs are not supported yet."}},
       {"@type":"Question","name":"Can I see CPU temperature on a MacBook Air?","acceptedAnswer":{"@type":"Answer","text":"Yes. DeskStats reads CPU and GPU temperatures on Apple Silicon without sudo or extra drivers. MacBook Air has no fan, so DeskStats shows “No fan” instead of a fake 0 RPM reading."}},
       {"@type":"Question","name":"macOS says the app can't be opened. What do I do?","acceptedAnswer":{"@type":"Answer","text":"DeskStats is free and isn't notarized by Apple, so the first launch needs one extra step: right-click the app → Open → Open, or go to System Settings → Privacy & Security → Open Anyway. Move the app into Applications first. Running it from Downloads makes macOS ask for folder access before it starts."}},
@@ -98,7 +98,7 @@
       {"@type":"Question","name":"Does it collect my data?","acceptedAnswer":{"@type":"Answer","text":"Hardware readings stay on your computer. Windows usage sharing sends a random installation ID, app version and edition for installation and activity counts. It is enabled by default. Usage sharing and update checks can be turned off in settings. Optional weather and public-IP features contact their providers. Read the privacy policy."}},
       {"@type":"Question","name":"Will my widgets survive an update?","acceptedAnswer":{"@type":"Answer","text":"Yes. Updates keep your widgets, sizes and screen positions. A fresh reinstall starts with hardware defaults and archives your previous layout."}},
       {"@type":"Question","name":"My antivirus flags the Windows installer. Is it safe?","acceptedAnswer":{"@type":"Answer","text":"DeskStats reads sensors through LibreHardwareMonitor and the PawnIO driver, like other well-known hardware monitors. Some antivirus programs are cautious about anything that talks to a hardware driver. Check the detection details and report a suspected false positive to your security vendor. Don't bypass a warning without looking into it."}},
-      {"@type":"Question","name":"Is DeskStats a Sidebar Diagnostics alternative?","acceptedAnswer":{"@type":"Answer","text":"Yes. DeskStats is a new take on the idea behind Sidebar Diagnostics, rebuilt as a widget platform with floating widgets, a docked sidebar, themes and a macOS version. It adapts parts of Sidebar Diagnostics' logic (GPLv3) and credits it below. It is not affiliated with the original project or its author."}}
+      {"@type":"Question","name":"Can I switch between desktop widgets and a sidebar?","acceptedAnswer":{"@type":"Answer","text":"Yes. Use floating widgets to arrange your desktop, or dock them together in a sidebar. You can resize widgets and choose a theme for each one."}}
     ]
   }
   </script>
@@ -116,9 +116,7 @@
         <a class="hide-m" href="#features">Features</a>
         <a class="hide-m" href="#download">Get started</a>
         <a class="hide-m" href="#faq">FAQ</a>
-        <a class="gh" href="https://github.com/talhazahid/deskstats" aria-label="DeskStats on GitHub">
-          <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.22 1.87.87 2.33.66.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
-          <span class="lbl">Star</span><span id="star-count" hidden></span></a>
+        <a class="hide-m" href="https://github.com/talhazahid/deskstats/issues">Support</a>
         <button id="theme" type="button" aria-label="Dark mode" title="Switch light / dark mode">
           <svg class="sun" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
           <svg class="moon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></svg>
@@ -130,7 +128,7 @@
 
   <header class="hero" id="top">
     <div class="wrap">
-      <span class="pill"><i></i>Free &amp; open source · Windows 10/11 · macOS on Apple Silicon</span>
+      <span class="pill"><i></i>Free · Windows 10/11 · macOS on Apple Silicon</span>
       <h1>System monitor widgets <br>for <span class="grad">Windows &amp; Mac.</span></h1>
       <p class="lead">Live CPU, GPU, memory, temperature, network and disk readings, right on your desktop. Float widgets anywhere or dock them in a sidebar. No clutter, no account.</p>
 
@@ -149,7 +147,7 @@
         DeskStats isn’t digitally signed yet, so Windows may show a warning. This alone doesn’t mean a virus was found.
         <a href="https://www.virustotal.com/gui/file/57dcc717a9018ec80601b0fedf153f25203f685d1eafc625239c4d6937d63aa3?nocache=1" target="_blank" rel="noopener noreferrer">Look up this installer on VirusTotal ↗</a>
       </p>
-      <div class="fine"><span>Free forever</span><span>No account</span><span>Optional usage sharing</span><a href="#license">GPLv3 open source</a></div>
+      <div class="fine"><span>Free forever</span><span>No account</span><span>Optional usage sharing</span></div>
 
       <div class="showcase rv">
         <div class="frame"><img src="assets/shot-widgets.jpg" alt="DeskStats CPU, GPU, memory and sensor widgets showing live load, clock speed, temperatures and fan speeds on a desktop" width="1600" height="900" fetchpriority="high"></div>
@@ -338,7 +336,7 @@
           <h2>Questions, answered.</h2>
         </div>
         <div class="faq rv">
-          <details><summary>Is DeskStats free?</summary><p>Yes. DeskStats is free and open source under the GPLv3 license, on both Windows and macOS. There is no account and no ads. Windows usage counts are enabled by default and can be disabled in App settings.</p></details>
+          <details><summary>Is DeskStats free?</summary><p>Yes. DeskStats is free on Windows and macOS. There is no account and no ads. Windows usage counts are enabled by default and can be disabled in App settings.</p></details>
           <details><summary>Does DeskStats work on Mac?</summary><p>Yes. The macOS version runs on Apple Silicon Macs (M1, M2, M3, M4 and M5) with macOS 11 Big Sur or later. It lives in the menu bar and shows CPU and GPU load, clocks, power, temperatures, core voltage, memory, network, storage and Now Playing. Intel Macs are not supported yet.</p></details>
           <details><summary>Can I see CPU temperature on a MacBook Air?</summary><p>Yes. DeskStats reads CPU and GPU temperatures on Apple Silicon without sudo or extra drivers. MacBook Air has no fan, so DeskStats shows “No fan” instead of a fake 0 RPM reading.</p></details>
           <details><summary>macOS says the app can't be opened. What do I do?</summary><p>DeskStats is free and isn't notarized by Apple, so the first launch needs one extra step: right-click the app → <b>Open</b> → <b>Open</b>, or go to System Settings → Privacy &amp; Security → <b>Open Anyway</b>. Move the app into Applications first. Running it from Downloads makes macOS ask for folder access before it starts.</p></details>
@@ -347,7 +345,7 @@
           <details><summary>Does it collect my data?</summary><p>Hardware readings stay on your computer. Windows usage sharing sends a random installation ID, app version and edition for installation and activity counts. It is enabled by default. Usage sharing and update checks can be turned off in settings. Optional weather and public-IP features contact their providers. Read the <a href="privacy.html">privacy policy</a>.</p></details>
           <details><summary>Will my widgets survive an update?</summary><p>Yes. Updates keep your widgets, sizes and screen positions. A fresh reinstall starts with hardware defaults and archives your previous layout.</p></details>
           <details><summary>My antivirus flags the Windows installer. Is it safe?</summary><p>DeskStats reads sensors through LibreHardwareMonitor and the PawnIO driver, like other well-known hardware monitors. Some antivirus programs are cautious about anything that talks to a hardware driver. Check the detection details and report a suspected false positive to your security vendor. Don't bypass a warning without looking into it.</p></details>
-          <details><summary>Is DeskStats a Sidebar Diagnostics alternative?</summary><p>Yes. DeskStats is a new take on the idea behind Sidebar Diagnostics, rebuilt as a widget platform with floating widgets, a docked sidebar, themes and a macOS version. It adapts parts of Sidebar Diagnostics' logic (GPLv3) and credits it below. It is not affiliated with the original project or its author.</p></details>
+          <details><summary>Can I switch between desktop widgets and a sidebar?</summary><p>Yes. Use floating widgets to arrange your desktop, or dock them together in a sidebar. You can resize widgets and choose a theme for each one.</p></details>
         </div>
       </div>
     </section>
@@ -376,51 +374,12 @@
       </div>
     </section>
 
-    <section id="license">
-      <div class="wrap">
-        <div class="inner">
-          <div class="head left">
-            <span class="eyebrow">Open source</span>
-            <h2>Open source. <br>Open to your ideas.</h2>
-            <p class="sub">Free to use, inspect and improve. Built in the open under GPLv3, with credit to the projects that made it possible.</p>
-            <div class="source-actions"><a class="btn primary" href="https://github.com/talhazahid/deskstats"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.22 1.87.87 2.33.66.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>Explore the source</a><a class="btn" href="https://github.com/talhazahid/deskstats/issues">Share an idea</a></div>
-          </div>
-          <div class="branch-art" aria-hidden="true"><img src="assets/logo-256.png" alt="" width="80" height="80" loading="lazy"></div>
-          <div class="license">
-            <div class="card">
-              <h3>What the license means</h3>
-              <ul>
-                <li><span class="ok">✓</span> Use it for free, at home or at work.</li>
-                <li><span class="ok">✓</span> Read, study and modify the source code.</li>
-                <li><span class="ok">✓</span> Share it with the source, under GPLv3, with credits kept and changes marked.</li>
-                <li><span class="no">✕</span> Make it closed-source, re-license it as MIT, or remove the credits.</li>
-                <li><span class="no">✕</span> Use the DeskStats name, logo or icon for a fork or another product.</li>
-              </ul>
-            </div>
-            <div class="card">
-              <h3>Credits &amp; lineage</h3>
-              <p>Built with the help of open-source projects:</p>
-              <div class="credits">
-                <a class="chip" href="https://github.com/ArcadeRenegade/SidebarDiagnostics">Sidebar Diagnostics · GPLv3</a>
-                <a class="chip" href="https://github.com/LibreHardwareMonitor/LibreHardwareMonitor">LibreHardwareMonitor · MPL-2.0</a>
-                <a class="chip" href="https://pawnio.eu/">PawnIO</a>
-                <a class="chip" href="https://github.com/vladkens/macmon">macmon · MIT</a>
-                <a class="chip" href="https://open-meteo.com/">Open-Meteo · CC BY 4.0</a>
-                <a class="chip" href="https://www.ipify.org/">ipify</a>
-              </div>
-              <p style="margin-top:14px"><a href="https://github.com/talhazahid/deskstats/blob/main/NOTICE">Read the full NOTICE →</a></p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
     <div class="final">
       <div class="wrap">
         <div class="box rv">
           <img class="logo" src="assets/logo-256.png" alt="DeskStats logo" width="64" height="64">
           <h2>Put your computer's vitals on your desktop.</h2>
-          <p class="sub">Free. Private. Open source. For Windows and Apple Silicon Macs.</p>
+          <p class="sub">Free for Windows and Apple Silicon Macs.</p>
           <div class="dl">
             <a class="dl-btn" data-os="win" href="https://talhazahid.github.io/deskstats/downloads/DeskStats-Setup-1.0.43.exe">
               <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5 10.5 4.4v7.1H3zm0 13 7.5 1.1v-7H3zm8.4 1.2L21 21v-8.4h-9.6zm0-15.4v7.2H21V3z"/></svg>
@@ -438,10 +397,10 @@
 
   <footer>
     <div class="wrap">
-      <span>© 2026 DeskStats · GPLv3 · Not affiliated with Sidebar Diagnostics</span>
+      <span>© 2026 DeskStats</span>
       <span class="r">
         <a href="privacy.html">Privacy</a>
-        <a href="https://github.com/talhazahid/deskstats">GitHub</a>
+        <a id="license" href="https://github.com/talhazahid/deskstats/tree/source-1.0.43">License &amp; source</a>
         <a href="https://github.com/talhazahid/deskstats/releases">Releases</a>
         <a href="https://x.com/talhazahid56">X @talhazahid56</a>
         <a href="#contact">Discord: talha56</a>
@@ -477,10 +436,7 @@
         if (navigator.clipboard) navigator.clipboard.writeText(handle).then(done, done); else done();
       });
 
-      fetch('https://api.github.com/repos/talhazahid/deskstats', { headers: { Accept: 'application/vnd.github+json' } })
-        .then(function (r) { if (!r.ok) throw 0; return r.json(); })
-        .then(function (repo) { if (Number.isInteger(repo.stargazers_count)) { var c = document.getElementById('star-count'); c.textContent = repo.stargazers_count.toLocaleString(); c.hidden = false; } })
-        .catch(function () {});
+
 
       // A fine waveform on either side of the product headline.
       const wave = document.querySelector('.glow svg');
