@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 
 namespace SysDash.Widgets.Weather;
 
@@ -84,35 +85,67 @@ public sealed class WeatherIcon : FrameworkElement
         dc.DrawEllipse(new RadialGradientBrush(Colors.LemonChiffon,Gold),null,new(32,32),18,18);
     }
 
-    private static void Moon(DrawingContext dc, double phase)
+    // Project the LRO equirectangular map onto the visible hemisphere once.
+    private const int Size = 216;
+    private static readonly Lazy<double[]> Albedo = new(ProjectMap);
+    private BitmapSource? _moon;
+    private double _phase = -1;
+
+    private static double[] ProjectMap()
     {
-        var disk = new EllipseGeometry(new Point(32,32),29,29);
-        dc.DrawGeometry(new RadialGradientBrush(Color.FromRgb(48,54,67), Colors.Black),null,disk);
-        // Project the terminator as a half ellipse, switching sides after full moon.
-        double side = phase < .5 ? 1 : -1;
-        double cos = Math.Cos(phase * Math.Tau);
-        var lit = new StreamGeometry();
-        using (var path = lit.Open())
+        using var source = typeof(WeatherIcon).Assembly.GetManifestResourceStream("Weather.LunarMap")!;
+        var photo = BitmapFrame.Create(source, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
+        var gray = new FormatConvertedBitmap(photo, PixelFormats.Gray8, null, 0);
+        int w = gray.PixelWidth, h = gray.PixelHeight;
+        var map = new byte[w * h];
+        gray.CopyPixels(map, w, 0);
+        var values = new double[Size * Size];
+        double sum = 0;
+        int count = 0;
+        for (int i = 0; i < values.Length; i++)
         {
-            path.BeginFigure(new Point(32,3),true,true);
-            for (int i = 0; i <= 64; i++)
-            {
-                double angle = Math.PI * i / 64;
-                path.LineTo(new(32 + side*29*Math.Sin(angle),32 - 29*Math.Cos(angle)),false,false);
-            }
-            for (int i = 64; i >= 0; i--)
-            {
-                double angle = Math.PI * i / 64;
-                path.LineTo(new(32 + side*29*cos*Math.Sin(angle),32 - 29*Math.Cos(angle)),false,false);
-            }
+            double x = Coordinate(i % Size), y = Coordinate(i / Size);
+            if (x*x + y*y >= 1) continue;
+            double z = Math.Sqrt(1 - x*x - y*y);
+            int u = (int)(w * (.5 + Math.Atan2(x, z) / Math.Tau));
+            int v = (int)(h * (.5 + Math.Asin(y) / Math.PI));
+            values[i] = map[v*w + u];
+            sum += values[i];
+            count++;
         }
-        dc.DrawGeometry(new RadialGradientBrush(Colors.White,Silver),null,lit);
-        dc.PushClip(disk);
-        var shade = new SolidColorBrush(Color.FromArgb(54,65,78,99));
-        var rim = new Pen(new SolidColorBrush(Color.FromArgb(36,230,240,255)), .7);
-        foreach (var (x,y,r) in new[] { (18,21,6),(26,16,3),(46,18,5),(47,29,4),(39,24,3),(15,38,4),(33,47,5),(48,44,2),(21,44,2),(52,37,2),(32,33,2) })
-            dc.DrawEllipse(shade,rim,new(x,y),r,r*.91);
-        dc.Pop();
-        dc.DrawGeometry(null,new Pen(new SolidColorBrush(Color.FromArgb(140,162,178,198)),1.4),disk);
+        double mean = Math.Max(1, sum / count);
+        for (int i = 0; i < values.Length; i++)
+            values[i] = Math.Clamp(1 + 1.65 * (values[i] / mean - 1), .25, 1.4);
+        return values;
+    }
+
+    private static double Coordinate(int n) => (2.0 * n + 1) / Size - 1;
+
+    private void Moon(DrawingContext dc, double phase)
+    {
+        if (_moon == null || _phase != phase)
+        {
+            var pixels = new byte[Size * Size * 4];
+            double sx = Math.Sin(Math.Tau * phase), sz = -Math.Cos(Math.Tau * phase);
+            var terrain = Albedo.Value;
+            for (int i = 0; i < terrain.Length; i++)
+            {
+                double x = Coordinate(i % Size), y = Coordinate(i / Size);
+                if (x*x + y*y >= 1) continue;
+                double z = Math.Sqrt(1 - x*x - y*y);
+                double sunlight = Math.Max(0, x*sx + z*sz);
+                // A little earthshine reveals the lunar seas on the unlit side.
+                double brightness = (27 + 186 * Math.Pow(sunlight, .38)) * terrain[i] * (.72 + .28*z);
+                pixels[4*i] = (byte)Math.Min(255, brightness * 1.04 + 5);
+                pixels[4*i+1] = (byte)Math.Min(255, brightness + 2);
+                pixels[4*i+2] = (byte)Math.Min(255, brightness * .98);
+                pixels[4*i+3] = 255;
+            }
+            _moon = BitmapSource.Create(Size, Size, 96, 96, PixelFormats.Bgra32, null, pixels, Size * 4);
+            _moon.Freeze();
+            _phase = phase;
+        }
+        dc.DrawImage(_moon, new Rect(2,2,60,60));
+        dc.DrawEllipse(null, new Pen(new SolidColorBrush(Color.FromArgb(90,166,183,204)),.7), new(32,32),30,30);
     }
 }
