@@ -195,6 +195,10 @@ public partial class SettingsEditorWindow : Window
     private FrameworkElement? BuildRow(PropertyInfo property, SettingAttribute? meta, object? value, out Control? editor)
     {
         Type actual = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
+        if (property.DeclaringType == typeof(SysDash.Widgets.Timezone.TimezoneSettings) &&
+            property.Name == nameof(SysDash.Widgets.Timezone.TimezoneSettings.TimeZoneIds))
+            return editor = new ClockPicker(value as List<string>);
+
         string label = meta?.Label ?? Humanize(property.Name);
         string? help = meta?.Description;
 
@@ -605,6 +609,7 @@ public partial class SettingsEditorWindow : Window
         CheckBox checkbox => checkbox.IsChecked == true ? "1" : "0",
         Slider slider => slider.Value.ToString("R", CultureInfo.InvariantCulture),
         ComboBox combo => combo.SelectedIndex.ToString(CultureInfo.InvariantCulture),
+        ClockPicker picker => string.Join("\n", picker.Entries),
         TextBox text => text.Text,
         _ => string.Empty,
     };
@@ -738,6 +743,9 @@ public partial class SettingsEditorWindow : Window
 
         switch (row.Editor)
         {
+            case ClockPicker clock:
+                row.Property.SetValue(settings, clock.Entries.ToList());
+                break;
             case CheckBox checkbox:
                 row.Property.SetValue(settings, checkbox.IsChecked == true);
                 break;

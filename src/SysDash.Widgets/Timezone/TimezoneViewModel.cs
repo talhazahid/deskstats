@@ -24,12 +24,22 @@ public sealed class TimezoneViewModel : WidgetViewModel
         _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
         _timer.Tick += (_, _) => Refresh();
 
-        List<string> ids = settings.TimeZoneIds is { Count: > 0 } list ? list : FallbackZones.ToList();
-        foreach (string id in ids)
+        Reload();
+    }
+
+    protected override void OnSettingsChanged() => Reload();
+
+    private void Reload()
+    {
+        _zones.Clear();
+        _zoneIds.Clear();
+        List<string> ids = Options.TimeZoneIds is { Count: > 0 } list ? list : FallbackZones.ToList();
+        foreach (string id in ids.Take(TimezoneSettings.Limit))
         {
-            _zoneIds.Add(id);
-            _zones.Add(new ZoneTime(ConvertLabel(id)));
+            _zoneIds.Add(id.Split('|')[0]);
+            _zones.Add(new ZoneTime(TimezoneSettings.Label(id)));
         }
+        Refresh();
     }
 
     public TimezoneSettings Options => (TimezoneSettings)Settings;
@@ -57,7 +67,9 @@ public sealed class TimezoneViewModel : WidgetViewModel
     private void Refresh()
     {
         DateTime utc = DateTime.UtcNow;
-        string format = Options.ShowSeconds ? "HH:mm:ss" : "HH:mm";
+        string format = Options.Use24Hour
+            ? (Options.ShowSeconds ? "HH:mm:ss" : "HH:mm")
+            : (Options.ShowSeconds ? "h:mm:ss tt" : "h:mm tt");
 
         for (int i = 0; i < _zones.Count && i < _zoneIds.Count; i++)
         {
@@ -66,7 +78,9 @@ public sealed class TimezoneViewModel : WidgetViewModel
             {
                 TimeZoneInfo tzi = TimeZoneInfo.FindSystemTimeZoneById(_zoneIds[i]);
                 DateTime local = TimeZoneInfo.ConvertTimeFromUtc(utc, tzi);
-                zone.Time = local.ToString(format);
+                zone.Time = local.ToString(format, System.Globalization.CultureInfo.InvariantCulture);
+                zone.Detail = local.ToString("ddd, d MMM") + "  ·  UTC" +
+                    TimeZoneInfo.ConvertTime(new DateTimeOffset(utc), tzi).ToString("zzz");
             }
             catch (TimeZoneNotFoundException)
             {
@@ -79,9 +93,4 @@ public sealed class TimezoneViewModel : WidgetViewModel
         }
     }
 
-    private static string ConvertLabel(string timeZoneId)
-    {
-        int slash = timeZoneId.IndexOf('/');
-        return slash >= 0 ? timeZoneId.Substring(slash + 1).Replace('_', ' ') : timeZoneId;
-    }
 }

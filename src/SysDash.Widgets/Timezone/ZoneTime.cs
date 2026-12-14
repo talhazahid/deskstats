@@ -14,6 +14,13 @@ public sealed class ZoneTime : ObservableObject
 
     public string Label { get; }
 
+    private string _detail = "";
+    public string Detail
+    {
+        get => _detail;
+        set => SetProperty(ref _detail, value);
+    }
+
     public string Time
     {
         get => _time;

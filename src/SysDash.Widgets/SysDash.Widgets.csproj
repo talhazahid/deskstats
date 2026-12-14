@@ -13,4 +13,5 @@
   </ItemGroup>
 
   <ItemGroup><InternalsVisibleTo Include="SysDash.SetupChecks" /></ItemGroup>
+  <ItemGroup><EmbeddedResource Include="Timezone/Cities.txt" LogicalName="WorldClock.Cities" /></ItemGroup>
 </Project>
