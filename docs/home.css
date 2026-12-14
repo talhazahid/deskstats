@@ -224,3 +224,12 @@ h2 {letter-spacing:-.05em;font-weight:680;text-wrap:balance}
   .branch-art {grid-area:1/1;width:78%;max-width:300px;margin:20px auto 8px}
   .license {gap:32px;margin:32px 4% 0}
 }
+
+#windows-note {
+  max-width:568px;margin:20px auto 0;padding:15px 20px;border-radius:14px;
+  background:var(--wash);color:var(--text);font-size:15px;line-height:1.55;
+  text-wrap:pretty;text-align:left;
+}
+#windows-note strong {display:block;font-size:16px;margin-bottom:4px}
+#windows-note strong::before {content:"ⓘ";color:var(--accent);margin-right:7px}
+#windows-note a {display:block;width:fit-content;font-weight:600;margin-top:5px;text-decoration:underline;text-underline-offset:3px}

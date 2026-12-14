@@ -2,6 +2,12 @@
 <html lang="en" class="no-js" data-theme="light">
 <head>
   <meta charset="utf-8">
+  <!-- Google Tag Manager: public landing page only -->
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    window.dataLayer.push({'gtm.start': Date.now(), event: 'gtm.js'});
+  </script>
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-KWT6LTMQ"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>DeskStats – Free CPU &amp; GPU Monitor Widgets for Windows and Mac</title>
   <meta name="description" content="Monitor CPU and GPU temperatures, RAM, disk and network activity with free, open-source desktop widgets for Windows 10/11 and Apple Silicon Macs.">
@@ -52,7 +58,7 @@
     })();
   </script>
   <link rel="stylesheet" href="style.css?v=20261024-mac2">
-  <link rel="stylesheet" href="home.css?v=20261212c">
+  <link rel="stylesheet" href="home.css?v=20261214b">
 
   <script type="application/ld+json">
   {
@@ -98,6 +104,7 @@
   </script>
 </head>
 <body>
+  <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KWT6LTMQ" height="0" width="0" style="display:none;visibility:hidden" title="Google Tag Manager"></iframe></noscript>
   <div class="glow" aria-hidden="true">
     <svg viewBox="0 0 1440 620" preserveAspectRatio="none" fill="none" stroke="currentColor"></svg>
   </div>
@@ -137,6 +144,11 @@
           <span><b>Download for Mac</b><small>v1.0.14 · Apple Silicon (M1–M5) · macOS 11+</small></span>
         </a>
       </div>
+      <p id="windows-note" hidden>
+        <strong>Seeing a blue Windows SmartScreen message?</strong>
+        DeskStats isn’t digitally signed yet, so Windows may show a warning. This alone doesn’t mean a virus was found.
+        <a href="https://www.virustotal.com/gui/file/3c0a3d6902826569e444f2db1dc60afb81ff9fe7a782af9a0fb3591956a0f49c?nocache=1" target="_blank" rel="noopener noreferrer">Check the VirusTotal report ↗</a>
+      </p>
       <div class="fine"><span>Free forever</span><span>No account</span><span>Optional usage sharing</span><a href="#license">GPLv3 open source</a></div>
 
       <div class="showcase rv">
@@ -426,6 +438,9 @@
         if (match) { match.classList.add('rec'); group.insertBefore(match, group.firstChild); }
         else { var first = group.querySelector('.dl-btn'); if (first) first.classList.add('rec'); }
       });
+      const winNote = document.getElementById('windows-note');
+      const windowsDownload = document.querySelector('#hero-dl [data-os="win"]');
+      winNote.hidden = os !== 'win' || !windowsDownload.href.endsWith('/DeskStats-Setup-1.0.36.exe');
       var auto = document.querySelector('[data-dl-auto]');
       var rec = document.querySelector('#hero-dl .rec');
       if (auto && rec && os) { auto.href = rec.href; auto.title = os === 'mac' ? 'Download for Mac' : 'Download for Windows'; }
