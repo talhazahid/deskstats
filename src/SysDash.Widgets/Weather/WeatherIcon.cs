@@ -34,32 +34,34 @@ public sealed class WeatherIcon : FrameworkElement
             return;
         }
 
-        if (code <= 2 || (symbol.Night && ActualWidth >= 40))
+        bool air = symbol.Dusty || symbol.Windy;
+        bool fog = code is 45 or 48;
+        bool clear = code == 0 && !air;
+        if (clear || code <= 2 || air || fog || symbol.Night)
         {
-            if (code != 0)
+            if (!clear)
             {
-                dc.PushTransform(new TranslateTransform(20, 0));
+                dc.PushTransform(new TranslateTransform(air || fog ? 13 : 19, 0));
                 dc.PushTransform(new ScaleTransform(.68, .68));
             }
             if (symbol.Night) Moon(dc, symbol.Phase);
             else Sun(dc);
-            if (code != 0) { dc.Pop(); dc.Pop(); }
+            if (!clear) { dc.Pop(); dc.Pop(); }
         }
-        if (code != 0)
+        if (code != 0 && !fog)
         {
-            dc.PushTransform(new TranslateTransform(0, code <= 2 ? 13 : code == 3 ? 5 : -2));
-            dc.DrawGeometry(new LinearGradientBrush(Colors.White, Silver, 90),
-                new Pen(new SolidColorBrush(Color.FromRgb(137,165,199)), 1.6), Cloud);
+            double scale = air ? .63 : code == 1 ? .72 : code == 2 ? .9 : 1;
+            dc.PushTransform(new TranslateTransform(0, air ? 15 : code <= 2 ? 56 - 45*scale : code == 3 ? 5 : -2));
+            dc.PushTransform(new ScaleTransform(scale,scale));
+            var top = symbol.Night ? Color.FromRgb(170,189,216) : Colors.White;
+            var bottom = symbol.Night ? Color.FromRgb(74,91,124) : Silver;
+            dc.DrawGeometry(new LinearGradientBrush(top, bottom, 90), null, Cloud);
+            dc.Pop();
             dc.Pop();
         }
+        if (air || fog) Atmosphere(dc, symbol);
         var blue = new Pen(Brushes.DeepSkyBlue, 4) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
         if (code >= 95) dc.DrawGeometry(Brushes.Gold, null, Lightning);
-        else if (code is 45 or 48)
-        {
-            var mist = new Pen(new SolidColorBrush(Silver), 4);
-            dc.DrawLine(mist, new(8,50), new(48,50));
-            dc.DrawLine(mist, new(16,58), new(56,58));
-        }
         else if (code is >= 71 and <= 77 or 85 or 86)
         {
             foreach (int x in new[] { 16,32,48 })
@@ -71,6 +73,34 @@ public sealed class WeatherIcon : FrameworkElement
                 dc.DrawLine(blue,new(x,48),new(x-4,code < 60 ? 54 : 59));
         }
         dc.Pop();
+    }
+
+    private static readonly Geometry Breeze = Geometry.Parse(
+        "M6 36 H35 C45 36 45 24 36 26 M2 44 H51 C63 44 63 29 53 32 M13 52 H39 C48 52 47 62 39 60");
+
+    private static void Atmosphere(DrawingContext dc, WeatherSymbol symbol)
+    {
+        var color = symbol.Dusty ? Color.FromRgb(246,186,98) :
+            symbol.Windy ? Color.FromRgb(101,193,255) : Silver;
+        var brush = new SolidColorBrush(color);
+        var pen = new Pen(brush, 3.6) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
+        if (symbol.Windy)
+        {
+            dc.DrawGeometry(null,pen,Breeze);
+            return;
+        }
+        dc.DrawEllipse(new RadialGradientBrush(Color.FromArgb(165,color.R,color.G,color.B),
+            Color.FromArgb(0,color.R,color.G,color.B)),null,new(32,42),32,21);
+        dc.DrawLine(pen,new(7,36),new(46,36));
+        dc.DrawLine(pen,new(17,45),new(58,45));
+        dc.DrawLine(pen,new(6,54),new(39,54));
+        if (symbol.Dusty)
+        {
+            dc.DrawEllipse(brush,null,new(54,34),2.6,2.6);
+            dc.DrawEllipse(brush,null,new(8,44),2,2);
+            dc.DrawEllipse(brush,null,new(48,55),2,2);
+            dc.DrawEllipse(brush,null,new(56,52),1.5,1.5);
+        }
     }
 
     private static void Sun(DrawingContext dc)
@@ -166,6 +196,5 @@ public sealed class WeatherIcon : FrameworkElement
             _phase = phase;
         }
         dc.DrawImage(_moon, new Rect(2,2,60,60));
-        dc.DrawEllipse(null, new Pen(new SolidColorBrush(Color.FromArgb(90,166,183,204)),.7), new(32,32),30,30);
     }
 }

@@ -34,19 +34,28 @@ public sealed class WeatherCurrent
     [JsonPropertyName("is_day")] public double? IsDay { get; set; }
 }
 
+public sealed class AirQualityHourly
+{
+    [JsonPropertyName("time")] public List<string>? Time { get; set; }
+    [JsonPropertyName("dust")] public List<double?>? Dust { get; set; }
+}
+
 public sealed class AirQualityResponse
 {
+    [JsonPropertyName("hourly")] public AirQualityHourly? Hourly { get; set; }
     [JsonPropertyName("current")] public AirQualityCurrent? Current { get; set; }
 }
 
 public sealed class AirQualityCurrent
 {
+    [JsonPropertyName("dust")] public double? Dust { get; set; }
     [JsonPropertyName("us_aqi")] public double? UsAqi { get; set; }
     [JsonPropertyName("pm2_5")] public double? Pm25 { get; set; }
 }
 
 public sealed class WeatherHourly
 {
+    [JsonPropertyName("wind_speed_10m")] public List<double?>? Wind { get; set; }
     [JsonPropertyName("is_day")] public List<double?>? IsDay { get; set; }
     [JsonPropertyName("time")] public List<string>? Time { get; set; }
     [JsonPropertyName("temperature_2m")] public List<double?>? Temperature2m { get; set; }
@@ -59,6 +68,7 @@ public sealed class WeatherHourly
 
 public sealed class WeatherDaily
 {
+    [JsonPropertyName("wind_speed_10m_max")] public List<double?>? WindMax { get; set; }
     [JsonPropertyName("time")] public List<string>? Time { get; set; }
     [JsonPropertyName("temperature_2m_max")] public List<double?>? TemperatureMax { get; set; }
     [JsonPropertyName("temperature_2m_min")] public List<double?>? TemperatureMin { get; set; }
@@ -262,8 +272,8 @@ public sealed class WeatherViewModel : WidgetViewModel
                 $"?latitude={Options.Latitude.ToString(inv)}" +
                 $"&longitude={Options.Longitude.ToString(inv)}" +
                 "&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,pressure_msl,is_day" +
-                "&hourly=is_day,temperature_2m,weather_code,precipitation_probability,uv_index,visibility,dew_point_2m" +
-                "&daily=temperature_2m_max,temperature_2m_min,weather_code" +
+                "&hourly=is_day,wind_speed_10m,temperature_2m,weather_code,precipitation_probability,uv_index,visibility,dew_point_2m" +
+                "&daily=wind_speed_10m_max,temperature_2m_max,temperature_2m_min,weather_code" +
                 "&forecast_hours=7&forecast_days=7&timezone=auto";
 
             using HttpResponseMessage response = await Http.GetAsync(url);
@@ -280,7 +290,20 @@ public sealed class WeatherViewModel : WidgetViewModel
             HasData = true;
 
             var utc = DateTime.UtcNow;
-            Symbol = WeatherSymbol.Create(cur.WeatherCode, cur.IsDay is 0, utc);
+            var air = await RefreshAirQualityAsync();
+            var dustyHours = new HashSet<string>();
+            var dustyDays = new HashSet<string>();
+            if (air?.Hourly?.Time is { } hours)
+            {
+                for (int j = 0; j < hours.Count; j++)
+                {
+                    if (At(air.Hourly.Dust, j) is not >= WeatherSymbol.DustThreshold || hours[j].Length < 10) continue;
+                    dustyHours.Add(hours[j]);
+                    dustyDays.Add(hours[j][..10]);
+                }
+            }
+            Symbol = WeatherSymbol.Create(cur.WeatherCode, cur.IsDay is 0, utc)
+                .WithAtmosphere(cur.WindSpeed10m, air?.Current?.Dust >= WeatherSymbol.DustThreshold);
             ConditionText = Symbol.Label;
 
             FeelsLikeText = cur.ApparentTemperature is { } feels ? FormatTemp(feels, decimals: true) : "—";
@@ -308,14 +331,15 @@ public sealed class WeatherViewModel : WidgetViewModel
                         continue;
                     }
 
-                    var icon = WeatherSymbol.Create(At(hourly.WeatherCode, i), At(hourly.IsDay, i) is 0, utc.AddHours(i));
+                    var icon = WeatherSymbol.Create(At(hourly.WeatherCode, i), At(hourly.IsDay, i) is 0, utc.AddHours(i))
+                        .WithAtmosphere(At(hourly.Wind, i), dustyHours.Contains(times[i]));
                     string precip = At(hourly.PrecipitationProbability, i) is { } pp ? $"{pp:0}%" : string.Empty;
                     _hourly.Add(new HourlyItem(ShortHourLabel(times[i]), FormatTemp(t, decimals: false), icon, precip));
                 }
             }
 
-            ApplyDaily(data.Daily);
-            await RefreshAirQualityAsync();
+            ApplyDaily(data.Daily, dustyDays);
+
 
             UpdatedText = $"Updated {DateTime.Now:HH:mm}";
             _refreshTimer.Interval = RefreshInterval();
@@ -343,21 +367,23 @@ public sealed class WeatherViewModel : WidgetViewModel
     }
 
     /// <summary>Air quality (US AQI) from Open-Meteo's free air-quality API; optional.</summary>
-    private async Task RefreshAirQualityAsync()
+    private async Task<AirQualityResponse?> RefreshAirQualityAsync()
     {
         try
         {
             CultureInfo inv = CultureInfo.InvariantCulture;
             string url = "https://air-quality-api.open-meteo.com/v1/air-quality" +
                          $"?latitude={Options.Latitude.ToString(inv)}&longitude={Options.Longitude.ToString(inv)}" +
-                         "&current=us_aqi,pm2_5&timezone=auto";
+                         "&current=us_aqi,pm2_5,dust&hourly=dust&forecast_days=7&timezone=auto";
             string json = await Http.GetStringAsync(url);
             AirQualityResponse? air = System.Text.Json.JsonSerializer.Deserialize<AirQualityResponse>(json, Core.Serialization.JsonDefaults.Options);
             AirText = air?.Current?.UsAqi is { } aqi ? $"{aqi:0} · {AqiLabel(aqi)}" : "—";
+            return air;
         }
         catch
         {
             AirText = "—"; // optional data: never break the widget
+            return null;
         }
     }
 
@@ -388,7 +414,7 @@ public sealed class WeatherViewModel : WidgetViewModel
         return Compass[sector];
     }
 
-    internal void ApplyDaily(WeatherDaily? daily)
+    internal void ApplyDaily(WeatherDaily? daily, HashSet<string>? dustyDays = null)
     {
         _days.Clear();
         if (daily?.Time is { } dayTimes)
@@ -399,7 +425,8 @@ public sealed class WeatherViewModel : WidgetViewModel
                 string dayName = DateTime.TryParse(dayTimes[i], CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime day)
                     ? day.ToString("ddd", CultureInfo.InvariantCulture)
                     : dayTimes[i];
-                var dayIcon = new WeatherSymbol(At(daily.WeatherCode, i));
+                var dayIcon = new WeatherSymbol(At(daily.WeatherCode, i))
+                    .WithAtmosphere(At(daily.WindMax, i), dustyDays?.Contains(dayTimes[i]) == true);
                 string high = At(daily.TemperatureMax, i) is { } hi ? FormatTemp(hi, decimals: false) : "—";
                 string low = At(daily.TemperatureMin, i) is { } lo ? FormatTemp(lo, decimals: false) : "—";
                 _days.Add(new DayItem(dayName, dayIcon, high, low));
@@ -431,6 +458,13 @@ public sealed class WeatherViewModel : WidgetViewModel
 /// <summary>Conditions for the shared vector icon and its accessible description.</summary>
 public sealed record WeatherSymbol(double? Code, bool Night = false, double Phase = 0)
 {
+    // Display thresholds in µg/m³ and km/h. Precipitation and fog retain their own icons.
+    internal const double DustThreshold = 50;
+    public bool Dusty { get; init; }
+    public bool Windy { get; init; }
+    internal WeatherSymbol WithAtmosphere(double? wind, bool dust)
+        => Code is >= 0 and <= 3 ? this with { Dusty = dust, Windy = !dust && wind >= 30 } : this;
+
     // Mean synodic month measured from the January 2000 new moon (UTC).
     public static WeatherSymbol Create(double? code, bool night, DateTime utc)
     {
@@ -443,7 +477,7 @@ public sealed record WeatherSymbol(double? Code, bool Night = false, double Phas
         ? $"{Label} · Moon age ≈ {Phase * 29.53059:0.0} days · {(1 - Math.Cos(Math.Tau * Phase)) / 2:P0} illuminated"
         : Label;
 
-    public string Label => Code switch
+    public string Label => Dusty ? "Dusty" : Windy ? "Windy" : Code switch
     {
         0 => "Clear", 1 => "Mostly clear", 2 => "Partly cloudy", 3 => "Overcast",
         45 or 48 => "Fog", 51 or 53 or 55 => "Drizzle", 56 or 57 => "Freezing drizzle",

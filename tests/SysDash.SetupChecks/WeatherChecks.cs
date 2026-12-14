@@ -36,6 +36,25 @@ internal static class WeatherChecks
         var png = new PngBitmapEncoder();
         png.Frames.Add(BitmapFrame.Create(strip));
         using (var outputFile = File.Create(Path.Combine(output,"moon-phases.png"))) png.Save(outputFile);
+        var icons = new System.Windows.Controls.Primitives.UniformGrid { Rows = 2, Columns = 8, Background = phases.Background };
+        foreach (bool isNight in new[] { false, true })
+        {
+            var clear = new WeatherSymbol(0,isNight,.16);
+            foreach (var icon in new[] { clear, clear.WithAtmosphere(35,false), clear.WithAtmosphere(10,true),
+                new WeatherSymbol(2,isNight,.16), new WeatherSymbol(3,isNight,.16), new WeatherSymbol(45,isNight,.16),
+                new WeatherSymbol(61,isNight,.16), new WeatherSymbol(95,isNight,.16) })
+                icons.Children.Add(new WeatherIcon { Symbol = icon, Width = 70, Height = 70 });
+        }
+        icons.Measure(new Size(640,160));
+        icons.Arrange(new Rect(0,0,640,160));
+        var sample = new RenderTargetBitmap(960,240,144,144,PixelFormats.Pbgra32);
+        sample.Render(icons);
+        var grid = new PngBitmapEncoder();
+        grid.Frames.Add(BitmapFrame.Create(sample));
+        using (var fileOut = File.Create(Path.Combine(output,"conditions.png"))) grid.Save(fileOut);
+        if (new WeatherSymbol(61).WithAtmosphere(40,true).Label != "Rain" ||
+            !new WeatherSymbol(2).WithAtmosphere(31,false).Windy ||
+            !new WeatherSymbol(0).WithAtmosphere(null,true).Dusty) return 3;
         var view = new WeatherView { DataContext = new {
             vm.Days, vm.ShowDays, vm.ShowHourly, vm.LocationText, HasData = true,
             Symbol = WeatherSymbol.Create(0,night,new DateTime(2026,12,14,15,0,0,DateTimeKind.Utc)),
