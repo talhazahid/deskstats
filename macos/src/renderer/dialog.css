@@ -157,3 +157,24 @@ body.light-theme .rescue-label { color: #1b2433; }
 }
 body.light-theme .rescue-btn.ghost { background: rgba(30, 41, 59, 0.08); color: #1b2433; }
 .rescue-btn:hover { filter: brightness(1.08); }
+
+/* Hardware sensor picker (sensors.html) */
+.sensor-section-title { font-size: 17px; font-weight: 600; margin: 6px 0 12px; color: var(--text-primary); }
+.sensor-group {
+  border: 1px solid var(--panel-border);
+  background: var(--panel-bg);
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 14px;
+}
+.sensor-group-title { font-size: 14px; font-weight: 600; color: var(--text-primary); margin-bottom: 4px; }
+.sensor-grid { display: grid; grid-template-columns: minmax(0, 1fr) 92px 240px; gap: 10px; align-items: center; }
+.sensor-grid-labels { font-size: 11.5px; color: var(--text-secondary); margin: 10px 0 4px; }
+.sensor-row { margin-top: 8px; }
+.sensor-show { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 12.5px; color: var(--text-primary); }
+.sensor-reading { font-size: 12.5px; color: var(--text-secondary); }
+.sensor-name-field input { width: 100%; }
+.sensor-empty { font-size: 12.5px; color: var(--text-secondary); }
+@media (max-width: 700px) {
+  .sensor-grid { grid-template-columns: minmax(0, 1fr) 78px minmax(120px, 180px); }
+}

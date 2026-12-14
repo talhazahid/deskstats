@@ -54,6 +54,13 @@ class Controller {
     this.suppressClosed = new Set();
     this.shuttingDown = false;
     this.lastDisplaySignature = '';
+    // Automatic spacing (upstream LayoutController.QueueWidgetSpacing).
+    this.spacingTimer = null;
+    this.spacingQueued = false;
+    this.adjustingSpacing = false;
+    this.droppedWidgets = new Set();
+    this.forceCompactSpacing = false;
+    this.displayRestoreTimer = null;
 
     this.metrics = new MetricsService(this.store);
     this.floating = new FloatingWindows(this);
@@ -172,12 +179,9 @@ class Controller {
   ensureDefaultWidgets() {
     if (this.items.length > 0 || this.active.hasSavedState) return;
     for (const widgetId of defs.DEFAULT_WIDGET_IDS) {
+      // Default widgets always start as floating widgets (0.8 opacity from
+      // defs.item), even when the app is in sidebar mode.
       const created = defs.item(widgetId);
-      if (this.isSidebarMode) {
-        created.placement.docked = true;
-        created.placement.autoPlace = false;
-        created.placement.layer = 'normal';
-      }
       this.items.push(this.normalizeItem(created));
     }
     this.log('INFO', `Layout '${this.active.name}' was empty — added default hardware widgets.`);
@@ -216,6 +220,14 @@ class Controller {
   materialize() {
     this.normalizeLayout(this.active);
 
+    // Close windows left over from the previous layout (layout switch/reset).
+    const liveIds = new Set(this.items.map((item) => item.instanceId));
+    for (const id of [...this.floating.windows.keys()]) {
+      if (!liveIds.has(id)) {
+        this.destroyFloating(id);
+        this.weatherState.delete(id);
+      }
+    }
     for (const item of this.items) {
       this.destroyFloating(item.instanceId);
     }
@@ -253,6 +265,11 @@ class Controller {
     this.updateTrashNeed();
     this.syncWeather(false);
     this.scheduleSave();
+    // Windows created from saved state pack themselves once they are measured.
+    if (this.floatingItems().length) {
+      clearTimeout(this.startupSpacingTimer);
+      this.startupSpacingTimer = setTimeout(() => this.queueWidgetSpacing(), 900);
+    }
   }
 
   queueInitialArrange() {
@@ -287,6 +304,7 @@ class Controller {
       this.initialArrangement.clear();
       this.scheduleSave();
       this.log('INFO', 'Initial widget arrangement applied');
+      this.queueWidgetSpacing();
     }, 650);
   }
 
@@ -311,19 +329,249 @@ class Controller {
     if (signature === this.lastDisplaySignature) return;
     this.lastDisplaySignature = signature;
     this.sidebar.applySettings();
-    for (const item of this.floatingItems()) {
-      if (!item.placement.monitorDeviceId) continue;
-      const pos = this.screenPositionFor(item, item.placement.width, item.placement.height);
-      const entry = this.floating.get(item.instanceId);
-      if (entry) {
+    // Wait for the display reconfiguration to settle, then put every widget
+    // back on its monitor anchor and pack the group again (upstream 750 ms).
+    clearTimeout(this.displayRestoreTimer);
+    this.displayRestoreTimer = setTimeout(() => {
+      this.displayRestoreTimer = null;
+      if (this.shuttingDown) return;
+      for (const item of this.floatingItems()) {
+        if (item.placement.docked || item.placement.hidden || !item.placement.monitorDeviceId) continue;
+        const entry = this.floating.get(item.instanceId);
+        if (!entry || entry.destroyed) continue;
         const b = entry.win.getBounds();
+        const pos = this.screenPositionFor(item, b.width, b.height);
         entry.restoring = true;
         entry.win.setPosition(pos.x, pos.y, false);
-        entry.win.setBounds({ x: pos.x, y: pos.y, width: b.width, height: b.height }, false);
         entry.restoring = false;
-        this.placeDetached(item.instanceId, pos.x, pos.y, b.width, b.height, { userMove: false });
+        item.placement.x = pos.x;
+        item.placement.y = pos.y;
+        this.captureAnchor(item);
       }
+      this.scheduleSave();
+      this.queueWidgetSpacing();
+    }, 750);
+  }
+
+  // -------------------------------------------------------- widget spacing
+
+  /** Per-side gap settings for floating widgets (0–100 px each side). */
+  widgetSpacing() {
+    const s = this.store.settings;
+    const read = (value, fallback = 4) => clamp(Math.round(Number(value ?? fallback) || 0), 0, 100);
+    return {
+      left: read(s.widgetPaddingLeft),
+      right: read(s.widgetPaddingRight),
+      top: read(s.widgetPaddingTop),
+      bottom: read(s.widgetPaddingBottom),
+    };
+  }
+
+  /** Transparent window margin around the visible card: only framed widgets need it. */
+  widgetInset(zoom = 1) {
+    return (this.store.settings.cardFrameV2 ? screens.WIDGET_INSET : 0) * zoom;
+  }
+
+  hasMissingMonitorAnchor(item) {
+    return Boolean(item.placement?.monitorDeviceId) && !screens.displayById(item.placement.monitorDeviceId);
+  }
+
+  workAreaAtPoint(point, item) {
+    const display =
+      screens.monitorAt(point) ||
+      (item?.placement?.monitorDeviceId ? screens.displayById(item.placement.monitorDeviceId) : null) ||
+      screens.primary();
+    return screens.workArea(display);
+  }
+
+  /** Work area minus the visible sidebar (upstream FloatingWorkArea). */
+  floatingWorkArea(work) {
+    const sidebar = this.sidebar;
+    if (!sidebar.isVisible || !sidebar.win || sidebar.win.isDestroyed()) return work;
+    const sb = sidebar.win.getBounds();
+    const sidebarRect = { x: sb.x, y: sb.y, width: sb.width, height: sb.height };
+    if (!screens.intersects(work, sidebarRect)) return work;
+    let left = work.x;
+    let right = work.x + work.width;
+    if (sidebarRect.x + sidebarRect.width / 2 > work.x + work.width / 2) {
+      right = Math.min(right, sidebarRect.x - screens.GAP);
+    } else {
+      left = Math.max(left, sidebarRect.x + sidebarRect.width + screens.GAP);
     }
+    return right - left > 64 ? { x: left, y: work.y, width: right - left, height: work.height } : work;
+  }
+
+  /** Floating, visible, anchored, non-fluid widgets that take part in packing. */
+  spacingEntries() {
+    const out = [];
+    for (const item of this.items) {
+      if (item.placement.docked || item.placement.hidden) continue;
+      if (this.hasMissingMonitorAnchor(item)) continue;
+      if (this.settingsFor(item).fluidPlacement) continue;
+      const entry = this.floating.get(item.instanceId);
+      if (!entry || entry.destroyed || !entry.win.isVisible()) continue;
+      if (this.initialArrangement.has(item.instanceId)) continue;
+      out.push({ item, entry });
+    }
+    return out;
+  }
+
+  refreshWidgetSpacing(compact = false) {
+    if (compact) {
+      this.forceCompactSpacing = true;
+      this.droppedWidgets.clear();
+    }
+    this.queueWidgetSpacing();
+  }
+
+  keepManualPosition(instanceId) {
+    const item = this.itemFor(instanceId);
+    if (!item) return;
+    item.placement.manuallyPositioned = true;
+    this.droppedWidgets.add(instanceId);
+    this.active.hasSavedState = true;
+    this.scheduleSave();
+    this.queueWidgetSpacing();
+  }
+
+  queueWidgetSpacing() {
+    if (this.shuttingDown || this.adjustingSpacing || this.spacingQueued || this.displayRestoreTimer) return;
+    this.spacingQueued = true;
+    clearTimeout(this.spacingTimer);
+    this.spacingTimer = setTimeout(() => {
+      this.spacingQueued = false;
+      this.spacingTimer = null;
+      if (this.shuttingDown || this.displayRestoreTimer) return;
+      if (this.floating.drag || this.floating.resize) {
+        // A drag/resize is still active; it will queue again when it ends.
+        return;
+      }
+      this.applyWidgetSpacing();
+    }, 90);
+  }
+
+  entrySize(entry) {
+    const b = entry.win.getBounds();
+    const zoom = entry.zoom || 1;
+    return { bounds: b, size: { width: b.width / zoom, height: b.height / zoom }, zoom };
+  }
+
+  applyWidgetSpacing() {
+    if (this.adjustingSpacing) return;
+    const entries = this.spacingEntries();
+    if (!entries.length && this.droppedWidgets.size === 0) return;
+    this.adjustingSpacing = true;
+    const compact = this.forceCompactSpacing;
+    this.forceCompactSpacing = false;
+    if (compact) this.droppedWidgets.clear();
+    let touched = false;
+    try {
+      const padding = this.widgetSpacing();
+
+      if (this.droppedWidgets.size > 0) {
+        const byId = new Map(entries.map((w) => [w.item.instanceId, w]));
+        let unresolved = false;
+        for (const id of [...this.droppedWidgets]) {
+          const moving = byId.get(id);
+          if (!moving) continue;
+          const { entry, item } = moving;
+          const { bounds, size, zoom } = this.entrySize(entry);
+          const monitor =
+            (item.placement.monitorDeviceId && screens.displayById(item.placement.monitorDeviceId)) ||
+            screens.monitorAt({ x: bounds.x + 20, y: bounds.y + 20 }) ||
+            screens.primary();
+          const work = this.floatingWorkArea(screens.workArea(monitor));
+          const fixedCards = entries
+            .filter((w) => w.item.instanceId !== id)
+            .map((w) => {
+              const b = w.entry.win.getBounds();
+              const inset = this.widgetInset(w.entry.zoom || 1);
+              return { x: b.x + inset, y: b.y + inset, width: b.width - 2 * inset, height: b.height - 2 * inset };
+            });
+          const fitInset = this.store.settings.cardFrameV2 ? screens.WIDGET_INSET : 0;
+          const plan = screens.fitDropped(work, size, { x: bounds.x, y: bounds.y }, fixedCards, padding, zoom, fitInset);
+          if (!plan.bounds) {
+            // No spot near the drop point: fall through to the group fit,
+            // which places the manual widget in the nearest free slot.
+            unresolved = true;
+            continue;
+          }
+          const unchanged =
+            Math.abs(plan.scale - 1) < 1e-6 &&
+            Math.abs(bounds.x - Math.round(plan.bounds.x)) < 1 &&
+            Math.abs(bounds.y - Math.round(plan.bounds.y)) < 1 &&
+            Math.abs(bounds.width - Math.round(plan.bounds.width)) < 1 &&
+            Math.abs(bounds.height - Math.round(plan.bounds.height)) < 1;
+          if (unchanged) continue;
+          this.floating.applySpacedBounds(id, plan.bounds, plan.scale);
+          this.captureAnchor(item);
+          touched = true;
+        }
+        this.droppedWidgets.clear();
+        if (touched) {
+          this.scheduleSave();
+          this.pushItemStates();
+        }
+        if (!unresolved) return;
+      }
+
+      const groups = new Map();
+      for (const w of entries) {
+        const b = w.entry.win.getBounds();
+        const key =
+          w.item.placement.monitorDeviceId ||
+          screens.idOf(screens.monitorAt({ x: b.x + 20, y: b.y + 20 }));
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(w);
+      }
+      for (const [key, members] of groups) {
+        const first = members[0].entry.win.getBounds();
+        const monitor =
+          screens.displayById(key) || screens.monitorAt({ x: first.x + 20, y: first.y + 20 }) || screens.primary();
+        const work = this.floatingWorkArea(screens.workArea(monitor));
+        const manual = compact ? null : members.map((w) => w.item.placement.manuallyPositioned === true);
+        // Iterate because wrapping text can change height after fitting width.
+        for (let pass = 0; pass < 3; pass += 1) {
+          const sizes = members.map((w) => this.entrySize(w.entry).size);
+          const preferred = members.map((w) => {
+            const b = w.entry.win.getBounds();
+            return { x: b.x, y: b.y };
+          });
+          const fitInset = this.store.settings.cardFrameV2 ? screens.WIDGET_INSET : 0;
+          const plan = screens.fitWithin(work, sizes, preferred, padding, manual, fitInset);
+          let changed = false;
+          members.forEach((w, i) => {
+            const target = plan.bounds[i];
+            if (!target) return;
+            const b = w.entry.win.getBounds();
+            const unchanged =
+              Math.abs(plan.scale - 1) < 1e-6 &&
+              Math.abs(b.x - Math.round(target.x)) < 1 &&
+              Math.abs(b.y - Math.round(target.y)) < 1 &&
+              Math.abs(b.width - Math.round(target.width)) < 1 &&
+              Math.abs(b.height - Math.round(target.height)) < 1;
+            if (unchanged) return;
+            this.floating.applySpacedBounds(w.item.instanceId, target, plan.scale);
+            this.captureAnchor(w.item);
+            changed = true;
+            touched = true;
+          });
+          if (!changed) break;
+        }
+      }
+      if (touched) {
+        this.scheduleSave();
+        this.pushItemStates();
+      }
+    } catch (error) {
+      this.log('WARN', `Widget spacing failed: ${error.message}`);
+    } finally {
+      this.adjustingSpacing = false;
+    }
+  }
+
+  pushItemStates() {
+    for (const item of this.floatingItems()) this.floating.pushState(item);
   }
 
   // -------------------------------------------------------------- placements
@@ -349,14 +597,14 @@ class Controller {
     );
   }
 
-  captureAnchor(item) {
+  captureAnchor(item, point = null) {
     const b = this.floating.get(item.instanceId)?.win.getBounds() || {
       x: item.placement.x,
       y: item.placement.y,
       width: item.placement.width,
       height: item.placement.height,
     };
-    const anchor = screens.anchorFor(b);
+    const anchor = screens.anchorFor(b, point);
     Object.assign(item.placement, anchor);
     item.placement.x = b.x;
     item.placement.y = b.y;
@@ -364,7 +612,7 @@ class Controller {
     item.placement.height = b.height || item.placement.height;
   }
 
-  placeDetached(instanceId, x, y, width, height, { userMove = true } = {}) {
+  placeDetached(instanceId, x, y, width, height, { userMove = true, anchorPoint = null } = {}) {
     const item = this.itemFor(instanceId);
     if (!item) return;
     item.placement.x = Math.round(x);
@@ -373,7 +621,7 @@ class Controller {
     if (height) item.placement.height = Math.round(height);
     item.placement.autoPlace = false;
     if (userMove) item.placement.hidden = false;
-    this.captureAnchor(item);
+    this.captureAnchor(item, anchorPoint);
     this.active.hasSavedState = true;
     this.scheduleSave();
   }
@@ -382,11 +630,17 @@ class Controller {
     const item = this.itemFor(instanceId);
     if (!item) return;
     if (Math.abs((item.placement.width || 0) - width) < 0.5 && Math.abs((item.placement.height || 0) - height) < 0.5) return;
+    const changed = Math.abs((item.placement.width || 0) - width) >= 0.5 || Math.abs((item.placement.height || 0) - height) >= 0.5;
     item.placement.width = Math.round(width);
     item.placement.height = Math.round(height);
     if (!item.placement.monitorDeviceId) this.captureAnchor(item);
+    // A manually placed widget whose content height changes is re-fitted around
+    // its neighbours (upstream SetDetachedSize).
+    if (item.placement.manuallyPositioned && !this.adjustingSpacing && changed) this.droppedWidgets.add(instanceId);
     this.scheduleSave();
+    if (this.adjustingSpacing || !changed) return;
     if (this.initialArrangement.has(instanceId)) this.queueInitialArrange();
+    this.queueWidgetSpacing();
   }
 
   isGridSnapEnabled(instanceId) {
@@ -428,23 +682,96 @@ class Controller {
       width: clamp(Number(item.placement.width) || 320, 220, 1200),
       height: clamp(Number(item.placement.height) || 200, 120, 1600),
     };
-    const occupied = this.floatingItems()
-      .filter((other) => other.instanceId !== item.instanceId)
-      .map((other) => {
-        const b = this.floating.get(other.instanceId)?.win.getBounds();
-        return b || {
-          x: other.placement.x,
-          y: other.placement.y,
-          width: other.placement.width || 320,
-          height: other.placement.height || 200,
-        };
+    const pad = this.widgetSpacing();
+    const gapX = pad.left + pad.right;
+    const gapY = pad.top + pad.bottom;
+    const zoom = item.placement.largeSize ? 1.35 : 1;
+    const inset = this.widgetInset(zoom);
+    const others = [];
+    for (const other of this.floatingItems()) {
+      if (other.instanceId === item.instanceId) continue;
+      const entry = this.floating.get(other.instanceId);
+      const b = entry && !entry.destroyed
+        ? entry.win.getBounds()
+        : { x: other.placement.x, y: other.placement.y, width: other.placement.width || 320, height: other.placement.height || 200 };
+      const z = entry?.zoom || 1;
+      const o = this.widgetInset(z);
+      others.push({
+        x: b.x + o,
+        y: b.y + o,
+        width: b.width - 2 * o,
+        height: b.height - 2 * o,
       });
-    const reserve = {
-      enabled: this.sidebar.isVisible,
-      edge: this.store.settings.sidebarEdge,
-      width: this.sidebar.currentWidth,
+    }
+    const visible = (x, y) => ({ x: x + inset, y: y + inset, width: size.width - 2 * inset, height: size.height - 2 * inset });
+    const free = (x, y) => {
+      const cand = visible(x, y);
+      return others.every((other) => {
+        const grown = {
+          x: other.x - gapX,
+          y: other.y - gapY,
+          width: other.width + 2 * gapX,
+          height: other.height + 2 * gapY,
+        };
+        return !screens.intersects(grown, cand);
+      });
     };
-    const rect = screens.resolveAutoPlace(work, size, occupied, reserve);
+    let leftLimit = work.x + screens.MARGIN;
+    let rightLimit = work.x + work.width - screens.MARGIN;
+    const reserve = { enabled: this.sidebar.isVisible, edge: this.store.settings.sidebarEdge, width: this.sidebar.currentWidth };
+    if (reserve.enabled) {
+      const side = Math.max(0, reserve.width) + screens.GAP;
+      if (reserve.edge === 'left') leftLimit = work.x + side;
+      else rightLimit = work.x + work.width - side;
+    }
+    // Prefer stacking in the rightmost existing column so the new widget
+    // lines up with the others and keeps the configured gaps.
+    const rightmostCard = others.length ? Math.max(...others.map((o) => o.x + o.width)) : 0;
+    const preferredColumnX = others.length ? rightmostCard + inset - size.width : rightLimit - size.width;
+    let startX = Math.min(rightLimit - size.width, Math.max(leftLimit - size.width + inset, preferredColumnX));
+    const stepX = size.width + gapX - 2 * inset;
+    let bestX = Math.max(work.x, rightLimit - size.width);
+    let bestY = work.y + screens.MARGIN;
+    let found = false;
+    for (let x = startX; x >= leftLimit - size.width + inset - 0.5 && !found; x -= stepX) {
+      let y = work.y + screens.MARGIN;
+      let guard = 0;
+      while (y + size.height <= work.y + work.height - screens.MARGIN + 0.5 && guard < 60) {
+        guard += 1;
+        if (free(x, y)) {
+          bestX = x;
+          bestY = y;
+          found = true;
+          break;
+        }
+        const cand = visible(x, y);
+        let nextY = Infinity;
+        for (const other of others) {
+          const grown = {
+            x: other.x - gapX,
+            y: other.y - gapY,
+            width: other.width + 2 * gapX,
+            height: other.height + 2 * gapY,
+          };
+          if (screens.intersects(grown, cand)) {
+            nextY = Math.min(nextY, other.y + other.height + gapY - inset);
+          }
+        }
+        if (!Number.isFinite(nextY) || nextY <= y + 0.5) break;
+        y = nextY;
+      }
+    }
+    if (!found) {
+      bestX = Math.max(work.x + screens.MARGIN, Math.min(work.x + screens.MARGIN + others.length * 28, work.x + work.width - size.width - screens.MARGIN));
+      bestY = Math.max(work.y + screens.MARGIN, Math.min(work.y + screens.MARGIN + others.length * 28, work.y + work.height - size.height - screens.MARGIN));
+    }
+    const rect = {
+      x: Math.round(bestX),
+      y: Math.round(bestY),
+      width: Math.round(size.width),
+      height: Math.round(size.height),
+      heightLimit: 0,
+    };
     Object.assign(item.placement, rect);
     item.placement.autoPlace = false;
     this.captureAnchor(item);
@@ -455,7 +782,9 @@ class Controller {
   addWidget(widgetId, options = {}) {
     const widget = defs.widget(widgetId);
     if (!widget) return null;
-    const docked = options.docked ?? this.isSidebarMode;
+    // Widgets added from the tray always come out as floating widgets, never
+    // docked into the sidebar, regardless of the current display mode.
+    const docked = options.docked ?? false;
     const created = defs.item(widget.id);
     created.settingsJson = JSON.stringify(defs.normalizeSettings(widget.id, options.settings || widget.defaults));
     if (options.titleOverride) created.titleOverride = options.titleOverride;
@@ -487,8 +816,6 @@ class Controller {
     }
     const hidden = ofType[0];
     if (hidden) {
-      hidden.placement.docked = this.isSidebarMode;
-      if (!this.isSidebarMode) hidden.placement.autoPlace = true;
       this.showInstance(hidden.instanceId);
       return;
     }
@@ -504,7 +831,7 @@ class Controller {
       if (this.isWidgetShown(widgetId)) continue;
       const hidden = this.items.find((item) => item.widgetId === widgetId);
       if (hidden) this.showInstance(hidden.instanceId);
-      else this.addWidget(widgetId, { docked: this.isSidebarMode });
+      else this.addWidget(widgetId);
     }
     this.afterLayoutChange();
   }
@@ -527,6 +854,13 @@ class Controller {
     const item = this.itemFor(instanceId);
     if (!item || !item.placement.hidden) return false;
     item.placement.hidden = false;
+    // A widget brought back from the tray always appears as a floating
+    // widget; a previously docked hidden item is converted instead of being
+    // shown inside the sidebar.
+    if (item.placement.docked) {
+      item.placement.docked = false;
+      item.placement.autoPlace = true;
+    }
     if (!item.placement.docked) {
       if (item.placement.autoPlace) this.resolveAutoPlace(item);
       this.floating.create(item);
@@ -627,6 +961,7 @@ class Controller {
       }
     }
     this.scheduleSave();
+    this.refreshWidgetSpacing(true);
     this.log('INFO', `Reset positions of ${floating.length} floating widget(s)`);
     return floating.length;
   }
@@ -909,6 +1244,7 @@ class Controller {
   }
 
   afterLayoutChange() {
+    this.queueWidgetSpacing();
     this.sidebar.refresh();
     this.updateTrashNeed();
     this.syncWeather(false);
@@ -919,6 +1255,10 @@ class Controller {
 
   openWidgetSettings(instanceId) {
     return this.dialogs.widgetSettings(instanceId);
+  }
+
+  openSensorSelection(instanceId) {
+    return Boolean(this.dialogs.sensorSelection(instanceId));
   }
 
   showSidebarCardMenu(instanceId) {
@@ -933,6 +1273,9 @@ class Controller {
           { label: 'Large', type: 'checkbox', checked: large, click: () => this.setLargeForInstance(instanceId, true) },
         ],
       },
+      ...(item.widgetId === 'sensors'
+        ? [{ label: 'Choose sensors…', click: () => this.openSensorSelection(instanceId) }]
+        : []),
       { label: 'Detach window', click: () => this.detachInstance(instanceId) },
       { label: 'Settings…', click: () => this.openWidgetSettings(instanceId) },
       { type: 'separator' },
@@ -998,6 +1341,11 @@ class Controller {
     this.scheduleSave();
     this.pushItemState(item);
     this.sidebar.refresh();
+    // Re-fit the edited widget around its neighbours (upstream PersistSettings).
+    if (!item.placement.docked) {
+      this.droppedWidgets.add(instanceId);
+      this.queueWidgetSpacing();
+    }
     this.log('INFO', `Settings edited for '${this.titleFor(item)}'`);
     return { ok: true, settings: next };
   }
@@ -1035,6 +1383,25 @@ class Controller {
     s.sidebarLayer = ['top', 'normal', 'bottom'].includes(input.sidebarLayer) ? input.sidebarLayer : s.sidebarLayer;
     s.startWithWindows = Boolean(input.startWithWindows);
     s.automaticUpdates = Boolean(input.automaticUpdates);
+    const readPadding = (key) => {
+      if (input[key] == null || input[key] === '') return s[key];
+      const value = Math.round(Number(input[key]));
+      if (!Number.isFinite(value) || value < 0 || value > 100) return null;
+      return value;
+    };
+    const left = readPadding('widgetPaddingLeft');
+    const right = readPadding('widgetPaddingRight');
+    const top = readPadding('widgetPaddingTop');
+    const bottom = readPadding('widgetPaddingBottom');
+    if ([left, right, top, bottom].some((value) => value == null)) {
+      return { ok: false, error: 'Widget spacing must be a whole number from 0 to 100.' };
+    }
+    const spacingChanged =
+      left !== s.widgetPaddingLeft || right !== s.widgetPaddingRight || top !== s.widgetPaddingTop || bottom !== s.widgetPaddingBottom;
+    s.widgetPaddingLeft = left;
+    s.widgetPaddingRight = right;
+    s.widgetPaddingTop = top;
+    s.widgetPaddingBottom = bottom;
 
     this.active.theme = s.theme;
     this.store.saveSettings();
@@ -1042,6 +1409,7 @@ class Controller {
     this.metrics.setLoadFlags({ gpu: s.loadGpu, drives: s.loadDrives, network: s.loadNetwork });
     this.autostart.apply();
     this.sidebar.applySettings();
+    this.refreshWidgetSpacing(spacingChanged);
     this.pushAllStates();
     this.scheduleSave();
     return { ok: true, settings: { ...s } };
@@ -1049,6 +1417,55 @@ class Controller {
 
   searchCities(query) {
     return weather.searchCities(query);
+  }
+
+  /** Offline world-clock catalog (upstream bundled Cities.txt). */
+  clockCatalog() {
+    try {
+      return fs.readFileSync(path.join(app.getAppPath(), 'resources', 'cities.txt'), 'utf8');
+    } catch (error) {
+      this.log('WARN', `World clock catalog unavailable: ${error.message}`);
+      return '';
+    }
+  }
+
+  /** Data for the Hardware sensors sensor picker dialog. */
+  sensorSelectionData(instanceId) {
+    const item = this.itemFor(instanceId);
+    if (!item || item.widgetId !== 'sensors') return null;
+    const settings = this.settingsFor(item);
+    return {
+      instanceId,
+      title: 'Hardware sensor settings',
+      hiddenSensorIds: Array.isArray(settings.hiddenSensorIds) ? settings.hiddenSensorIds : [],
+      sensorLabels: settings.sensorLabels && typeof settings.sensorLabels === 'object' ? settings.sensorLabels : {},
+      useFahrenheit: Boolean(settings.useFahrenheit),
+      sensors: (this.snapshot?.sensors || []).filter((sensor) => sensor.kind === 'temperature' || sensor.kind === 'fan'),
+    };
+  }
+
+  /** Saves the sensor picker result; unavailable sensors keep their previous edits. */
+  saveSensorSelection(instanceId, input = {}) {
+    const item = this.itemFor(instanceId);
+    if (!item || item.widgetId !== 'sensors') return { ok: false, error: 'This widget no longer exists.' };
+    const settings = this.settingsFor(item);
+    const hiddenSensorIds = Array.isArray(input.hiddenSensorIds)
+      ? input.hiddenSensorIds.filter((value) => typeof value === 'string')
+      : Array.isArray(settings.hiddenSensorIds) ? settings.hiddenSensorIds : [];
+    const sensorLabels = {};
+    if (input.sensorLabels && typeof input.sensorLabels === 'object') {
+      for (const [key, value] of Object.entries(input.sensorLabels)) {
+        if (typeof value === 'string' && value.trim()) sensorLabels[key] = value.trim();
+      }
+    }
+    const next = defs.normalizeSettings('sensors', { ...settings, hiddenSensorIds, sensorLabels });
+    this.saveSettingsFor(item, next);
+    this.active.hasSavedState = true;
+    this.scheduleSave();
+    this.pushItemState(item);
+    this.sidebar.refresh();
+    this.log('INFO', `Sensor selection updated for '${this.titleFor(item)}'`);
+    return { ok: true, settings: next };
   }
 
   aboutData() {

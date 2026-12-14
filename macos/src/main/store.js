@@ -28,9 +28,26 @@ const DEFAULT_SETTINGS = {
   loadGpu: true,
   loadDrives: true,
   loadNetwork: true,
+  // Gap between floating widgets, per side (upstream WidgetPadding*). The
+  // horizontal gap is Left + Right; the vertical gap is Top + Bottom.
+  // Gap between floating widgets, per side: 4 + 4 = 8 px between widgets.
+  widgetPaddingLeft: 4,
+  widgetPaddingRight: 4,
+  widgetPaddingTop: 4,
+  widgetPaddingBottom: 4,
   // macOS port additions (ignored by the Windows build if the file is shared)
   lastSidebarVisible: false,
 };
+
+const LOG_RETENTION_DAYS = 7;
+const LOG_DAILY_SIZE_LIMIT = 10 * 1024 * 1024;
+
+function logFileName(date) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `deskstats-${y}${m}${d}.log`;
+}
 
 class Store {
   constructor() {
@@ -41,7 +58,51 @@ class Store {
     fs.mkdirSync(this.layoutsDir, { recursive: true });
     fs.mkdirSync(this.logsDir, { recursive: true });
     this.settings = this.loadSettings();
+    this.logDate = '';
+    this.logPath = '';
+    this.logCapped = false;
     this.ensureBackup();
+    this.cleanupLogs();
+  }
+
+  /** Keep one week of daily logs, like the Windows build's LogRetentionDays. */
+  cleanupLogs() {
+    try {
+      const cutoff = Date.now() - LOG_RETENTION_DAYS * 24 * 60 * 60 * 1000;
+      for (const file of fs.readdirSync(this.logsDir)) {
+        if (!/^deskstats-\d{8}\.log$/.test(file)) continue;
+        const path = `${this.logsDir}/${file}`;
+        if (fs.statSync(path).mtimeMs < cutoff) fs.rmSync(path, { force: true });
+      }
+    } catch {
+      /* cleanup is best effort */
+    }
+    // Migrate the single pre-1.0.43 log file out of the way after copying it
+    // into today's dated file so earlier diagnostics stay available.
+    try {
+      const legacy = `${this.logsDir}/deskstats.log`;
+      if (fs.existsSync(legacy)) {
+        const today = `${this.logsDir}/${logFileName(new Date())}`;
+        fs.appendFileSync(today, fs.readFileSync(legacy));
+        fs.rmSync(legacy, { force: true });
+      }
+    } catch {
+      /* best effort */
+    }
+  }
+
+  currentLogPath(now) {
+    const today = logFileName(now);
+    if (this.logDate !== today || !this.logPath) {
+      this.logDate = today;
+      this.logPath = `${this.logsDir}/${today}`;
+      try {
+        this.logCapped = fs.existsSync(this.logPath) && fs.statSync(this.logPath).size >= LOG_DAILY_SIZE_LIMIT;
+      } catch {
+        this.logCapped = false;
+      }
+    }
+    return this.logPath;
   }
 
   loadSettings() {
@@ -114,9 +175,21 @@ class Store {
   }
 
   log(level, message, error) {
-    const line = `${new Date().toISOString()} [${level}] ${message}${error ? ` :: ${error.stack || error}` : ''}\n`;
+    const now = new Date();
+    const line = `${now.toISOString()} [${level}] ${message}${error ? ` :: ${error.stack || error}` : ''}\n`;
     try {
-      fs.appendFileSync(path.join(this.logsDir, 'deskstats.log'), line);
+      const file = this.currentLogPath(now);
+      // Once a day's log reaches 10 MB, only warnings and errors are written.
+      if (!this.logCapped || level === 'WARN' || level === 'ERROR') {
+        fs.appendFileSync(file, line);
+        if (!this.logCapped) {
+          try {
+            if (fs.statSync(file).size >= LOG_DAILY_SIZE_LIMIT) this.logCapped = true;
+          } catch {
+            /* ignore */
+          }
+        }
+      }
     } catch {
       /* logging is best effort */
     }

@@ -29,6 +29,77 @@ function toNumber(value) {
   return Number.isFinite(number) ? number : null;
 }
 
+/** Name of the enclosing .app bundle for an executable path, if any. */
+function bundleName(comm) {
+  const idx = comm.indexOf('.app/');
+  if (idx < 0) return null;
+  const before = comm.slice(0, idx);
+  const slash = before.lastIndexOf('/');
+  return (slash >= 0 ? before.slice(slash + 1) : before) || null;
+}
+
+function baseName(comm) {
+  return comm.split('/').filter(Boolean).pop() || comm;
+}
+
+/**
+ * Groups processes by owning app (macOS counterpart of the Windows
+ * AppMemorySampler): browser/Electron helpers roll up into their outer .app
+ * bundle and each row lists the process names that make up the total.
+ */
+function groupProcesses(processes, count) {
+  const byPid = new Map(processes.map((p) => [p.pid, p]));
+  const groups = new Map();
+  for (const proc of processes) {
+    const name = baseName(proc.comm);
+    if (/^Idle$/i.test(name)) continue;
+    let owner = bundleName(proc.comm);
+    if (!owner) {
+      if (/^com\.apple\.WebKit\./i.test(name)) {
+        owner = 'Safari';
+      } else if (/helper|^com\.apple\./i.test(name) || proc.comm.includes('/Frameworks/') || proc.comm.includes('/XPCServices/')) {
+        // Walk the live parent chain to the app that launched the helper.
+        let cur = proc;
+        for (let depth = 0; depth < 10; depth += 1) {
+          const parent = byPid.get(cur.ppid);
+          if (!parent || parent.pid <= 1) break;
+          const parentBundle = bundleName(parent.comm);
+          if (parentBundle) {
+            owner = parentBundle;
+            break;
+          }
+          cur = parent;
+        }
+      }
+      if (!owner) owner = name;
+    }
+    const key = owner.toLowerCase();
+    let group = groups.get(key);
+    if (!group) {
+      group = { owner, members: [], bytes: 0 };
+      groups.set(key, group);
+    }
+    group.members.push({ name, bytes: proc.bytes });
+    group.bytes += proc.bytes;
+  }
+  return [...groups.values()]
+    .sort((a, b) => b.bytes - a.bytes)
+    .slice(0, count)
+    .map((group) => {
+      const counts = new Map();
+      for (const member of group.members) counts.set(member.name, (counts.get(member.name) || 0) + 1);
+      const details = [...counts.entries()]
+        .sort((a, b) => {
+          const ownA = a[0].toLowerCase() === group.owner.toLowerCase() ? 0 : 1;
+          const ownB = b[0].toLowerCase() === group.owner.toLowerCase() ? 0 : 1;
+          return ownA - ownB || a[0].localeCompare(b[0]);
+        })
+        .map(([name, n]) => `${name} ×${n}`)
+        .join(' · ');
+      return { name: group.owner, bytes: group.bytes, details };
+    });
+}
+
 class MetricsService {
   constructor(store) {
     this.store = store;
@@ -236,6 +307,7 @@ class MetricsService {
       gpuRatio: toNumber(data.gpu_active_ratio),
       memory: data.memory || null,
       ramPowerW: toNumber(data.ram_power),
+      anePowerW: toNumber(data.ane_power),
     };
   }
 
@@ -366,21 +438,14 @@ class MetricsService {
 
   async readProcesses() {
     if (Date.now() - this.processCache.at < 2800) return this.processCache.rows;
-    const out = await run('ps', ['-Ao', 'rss=,comm='], 3000);
-    const totals = new Map();
+    const out = await run('ps', ['-Ao', 'pid=,ppid=,rss=,comm='], 3000);
+    const processes = [];
     for (const line of out.split('\n')) {
-      const match = /^\s*(\d+)\s+(.+)$/.exec(line);
+      const match = /^\s*(\d+)\s+(\d+)\s+(\d+)\s+(.+)$/.exec(line);
       if (!match) continue;
-      const rss = Number(match[1]) * 1024;
-      const comm = match[2].trim();
-      const name = comm.split('/').filter(Boolean).pop() || comm;
-      totals.set(name, (totals.get(name) || 0) + rss);
+      processes.push({ pid: Number(match[1]), ppid: Number(match[2]), bytes: Number(match[3]) * 1024, comm: match[4].trim() });
     }
-    const rows = [...totals.entries()]
-      .filter(([name]) => !/^Idle$/i.test(name))
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 12)
-      .map(([name, bytes]) => ({ name, bytes }));
+    const rows = groupProcesses(processes, 30);
     this.processCache = { at: Date.now(), rows };
     return rows;
   }
@@ -441,17 +506,34 @@ class MetricsService {
       const swapUsed = Number(mem?.swap_usage) || 0;
 
       const sensors = [];
+      const sensorId = (kind, group, name) => `${kind}|${group}|${name}`;
       if (mac.temperatureC != null) {
-        sensors.push({ kind: 'temperature', group: 'CPU', name: 'Average', value: mac.temperatureC });
+        sensors.push({ id: sensorId('temperature', 'CPU', 'Average'), kind: 'temperature', group: 'CPU', name: 'Average', value: mac.temperatureC });
       }
       if (mac.gpuTemperatureC != null) {
-        sensors.push({ kind: 'temperature', group: 'GPU', name: 'Average', value: mac.gpuTemperatureC });
+        sensors.push({ id: sensorId('temperature', 'GPU', 'Average'), kind: 'temperature', group: 'GPU', name: 'Average', value: mac.gpuTemperatureC });
       }
       for (const fan of mac.fans || []) {
         const value = Number(fan.rpm ?? fan.speed ?? fan.value ?? fan.current ?? 0) || 0;
         if (value >= 1) {
-          sensors.push({ kind: 'fan', group: 'Fans', name: fan.name || 'Fan', value });
+          const name = fan.name || 'Fan';
+          sensors.push({ id: sensorId('fan', 'Fans', name), kind: 'fan', group: 'Fans', name, value });
         }
+      }
+      // Power rails measured by macmon. They feed the Hardware power widget
+      // only; the Sensors widget lists temperatures and fans.
+      const gpuName = this.static.gpuName || this.static.cpuName;
+      if (mac.powerW != null && mac.powerW >= 0) {
+        sensors.push({ id: sensorId('power', 'CPU', 'Package'), kind: 'power', group: 'CPU', name: 'Package', value: mac.powerW });
+      }
+      if (mac.gpuPowerW != null && mac.gpuPowerW >= 0) {
+        sensors.push({ id: sensorId('power', `GPU · ${gpuName}`, 'GPU package'), kind: 'power', group: `GPU · ${gpuName}`, name: 'GPU package', value: mac.gpuPowerW });
+      }
+      if (mac.ramPowerW != null && mac.ramPowerW >= 0) {
+        sensors.push({ id: sensorId('power', 'Memory', 'RAM power'), kind: 'power', group: 'Memory', name: 'RAM power', value: mac.ramPowerW });
+      }
+      if (mac.anePowerW != null && mac.anePowerW >= 0) {
+        sensors.push({ id: sensorId('power', 'Neural Engine', 'ANE power'), kind: 'power', group: 'Neural Engine', name: 'ANE power', value: mac.anePowerW });
       }
 
       const volts = this.voltages(mac);
@@ -471,6 +553,7 @@ class MetricsService {
         vramDataRate: this.memSpec.mts,
         vramType: this.memSpec.type,
         memoryPowerW: mac.ramPowerW,
+        powerW: mac.gpuPowerW,
         fanPercent: null,
         voltage: volts.gpu,
       };
@@ -503,6 +586,12 @@ class MetricsService {
         drives,
         sensors,
         processes,
+        power: {
+          cpuW: mac.powerW,
+          gpuW: mac.gpuPowerW,
+          aneW: mac.anePowerW,
+          ramW: mac.ramPowerW,
+        },
         publicIp: this.publicIp,
         media: this.media.metaForSnapshot(),
         trash: {
@@ -556,6 +645,9 @@ class MetricsService {
       lines.push(`CPU temperature: ${fmt(s.cpu.temperatureC, 1)} °C`);
       lines.push(`CPU clock: ${s.cpu.clockMhz ?? '—'} MHz`);
       lines.push(`CPU package power: ${fmt(s.cpu.packagePowerW, 2)} W`);
+      lines.push(`GPU package power: ${fmt(s.gpus[0]?.powerW, 2)} W`);
+      lines.push(`Memory power: ${fmt(s.power?.ramW, 2)} W`);
+      lines.push(`Neural Engine power: ${fmt(s.power?.aneW, 2)} W`);
       lines.push(`CPU core voltage (DVFS): ${s.cpu.voltage != null ? s.cpu.voltage.toFixed(3) : '—'} V`);
       for (const t of s.cpu.clusterVoltages || []) {
         lines.push(`  ${t.label}-cluster: ${Math.round(t.mhz)} MHz @ ${t.volts != null ? t.volts.toFixed(3) : '—'} V`);
@@ -580,7 +672,7 @@ class MetricsService {
       }
       lines.push('');
       lines.push('Sensors:');
-      for (const sensor of s.sensors) {
+      for (const sensor of s.sensors.filter((item) => item.kind !== 'power')) {
         lines.push(`  ${sensor.kind} ${sensor.group} · ${sensor.name}: ${sensor.value.toFixed(1)}`);
       }
       lines.push('');

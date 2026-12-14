@@ -75,6 +75,44 @@ function sectionAppearance() {
   );
   addToggle(body, 'Show card frame', 'Outer background and border around widgets.', 'cardFrameV2');
   body.appendChild(el('div', 'field-help', 'Off: only the inner sections are drawn — a lighter, frameless look.'));
+
+  // Widget spacing (px per side) — upstream AppSettings.WidgetPadding*.
+  const spacingWrap = el('div', 'spacing-block');
+  spacingWrap.appendChild(el('div', 'field-label', 'Widget spacing (px per side)'));
+  const spacingGrid = el('div', 'spacing-grid');
+  const spacingKeys = [
+    ['widgetPaddingLeft', 'Left'],
+    ['widgetPaddingRight', 'Right'],
+    ['widgetPaddingTop', 'Top'],
+    ['widgetPaddingBottom', 'Bottom'],
+  ];
+  const spacingSummary = el('div', 'field-help', '0–100 per side. Applies when saved.');
+  const spacingNumbers = () => spacingKeys.map(([key]) => Number(values[key]));
+  const updateSpacingSummary = () => {
+    const nums = spacingNumbers();
+    if (nums.every((n) => Number.isFinite(n) && n >= 0 && n <= 100)) {
+      spacingSummary.textContent = `Horizontal gap: ${nums[0] + nums[1]}px · Vertical gap: ${nums[2] + nums[3]}px. Applies on Save.`;
+    } else {
+      spacingSummary.textContent = 'Enter 0–100 per side. Applies on Save.';
+    }
+  };
+  for (const [key, label] of spacingKeys) {
+    const cell = el('div', 'spacing-cell');
+    cell.appendChild(el('div', 'field-label', label));
+    const input = numberInput(values[key] ?? 10, { className: 'short' });
+    input.min = '0';
+    input.max = '100';
+    input.addEventListener('input', () => {
+      values[key] = Number(input.value);
+      updateSpacingSummary();
+    });
+    cell.appendChild(input);
+    spacingGrid.appendChild(cell);
+  }
+  spacingWrap.appendChild(spacingGrid);
+  spacingWrap.appendChild(spacingSummary);
+  updateSpacingSummary();
+  body.appendChild(spacingWrap);
   return node;
 }
 
@@ -210,6 +248,14 @@ function render() {
 async function onSave() {
   const poll = Math.round(Number(values.pollIntervalMs));
   values.pollIntervalMs = Number.isFinite(poll) ? Math.max(200, Math.min(60_000, poll)) : 1000;
+  for (const key of ['widgetPaddingLeft', 'widgetPaddingRight', 'widgetPaddingTop', 'widgetPaddingBottom']) {
+    const n = Number(values[key]);
+    if (!Number.isFinite(n) || n < 0 || n > 100 || Math.round(n) !== n) {
+      message.textContent = 'Widget spacing must be a whole number from 0 to 100.';
+      return;
+    }
+    values[key] = n;
+  }
 
   const result = await invoke('app-settings:save', values);
   if (!result || result.__error) {

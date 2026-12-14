@@ -84,7 +84,7 @@ function cleanList(values, map = (v) => num(v)) {
 
 /**
  * @param {{latitude:number,longitude:number,locationName?:string,resolvedLocation?:string,
- *          showHourly?:boolean,dailyDays?:number,useFahrenheit?:boolean,refreshMinutes?:number}} options
+ *          forecastDays?:number,useFahrenheit?:boolean,refreshMinutes?:number}} options
  */
 async function forecast(options = {}) {
   let latitude = num(options.latitude);
@@ -121,8 +121,8 @@ async function forecast(options = {}) {
   const weatherUrl =
     `${FORECAST_URL}?latitude=${latitude}&longitude=${longitude}` +
     '&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,pressure_msl,is_day' +
-    '&hourly=temperature_2m,weather_code,precipitation_probability,uv_index,visibility,dew_point_2m' +
-    '&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code' +
+    '&hourly=is_day,wind_speed_10m,temperature_2m,weather_code,precipitation_probability,uv_index,visibility,dew_point_2m' +
+    '&daily=wind_speed_10m_max,temperature_2m_max,temperature_2m_min,weather_code' +
     '&forecast_hours=7&forecast_days=7&timezone=auto';
 
   let raw;
@@ -162,13 +162,15 @@ async function forecast(options = {}) {
       uv: cleanList(hourly.uv_index),
       visibility: cleanList(hourly.visibility),
       dewPoint: cleanList(hourly.dew_point_2m),
+      isDay: cleanList(hourly.is_day),
+      wind: cleanList(hourly.wind_speed_10m),
     },
     daily: {
       time: Array.isArray(daily.time) ? daily.time : [],
       high: cleanList(daily.temperature_2m_max),
       low: cleanList(daily.temperature_2m_min),
-      precipitation: cleanList(daily.precipitation_probability_max),
       code: cleanList(daily.weather_code),
+      windMax: cleanList(daily.wind_speed_10m_max),
     },
     air: null,
     updated: Date.now(),
@@ -176,11 +178,17 @@ async function forecast(options = {}) {
 
   try {
     const airUrl =
-      `${AIR_URL}?latitude=${latitude}&longitude=${longitude}&current=us_aqi,pm2_5&timezone=auto`;
+      `${AIR_URL}?latitude=${latitude}&longitude=${longitude}` +
+      '&current=us_aqi,pm2_5,dust&hourly=dust&forecast_days=7&timezone=auto';
     const air = await fetchJson(airUrl, 6000);
     data.air = {
       aqi: num(air?.current?.us_aqi),
       pm25: num(air?.current?.pm2_5),
+      dust: num(air?.current?.dust),
+      hourly: {
+        time: Array.isArray(air?.hourly?.time) ? air.hourly.time : [],
+        dust: cleanList(air?.hourly?.dust),
+      },
     };
   } catch {
     data.air = null;

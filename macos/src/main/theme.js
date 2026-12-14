@@ -172,7 +172,8 @@ function cardAppearance(theme, opacity = 1, showFrame = false) {
     cardBorder: css(cardBorder),
     sectionBg: css(sectionBg),
     sectionBorder: css(sectionBorderColor),
-    shadow: showFrame ? `0 ${palette.shadowY}px ${palette.shadowBlur}px ${palette.shadowColor}` : 'none',
+    // Floating widgets never draw a box shadow (frameless sections only).
+    shadow: 'none',
     theme: themeName(theme),
     showFrame: Boolean(showFrame),
   };

@@ -84,7 +84,7 @@ const WIDGETS = [
   },
   {
     id: 'ram',
-    name: 'Memory',
+    name: 'Memory (RAM)',
     description: 'RAM usage percent, used/total amount and history',
     category: 'hardware',
     defaults: {
@@ -154,10 +154,12 @@ const WIDGETS = [
   },
   {
     id: 'sensors',
-    name: 'Sensors',
+    name: 'Hardware sensors',
     description: 'CPU / GPU temperatures, fans and every temperature sensor',
     category: 'hardware',
     defaults: {
+      hiddenSensorIds: [],
+      sensorLabels: {},
       showTemperatures: true,
       maxTemperatureRows: 12,
       showFans: true,
@@ -166,6 +168,8 @@ const WIDGETS = [
       useFahrenheit: false,
     },
     fields: [
+      { key: 'hiddenSensorIds', label: 'Hidden sensors', hidden: true, type: 'list' },
+      { key: 'sensorLabels', label: 'Sensor names', hidden: true, type: 'map' },
       { key: 'showTemperatures', label: 'Temperature list', group: 'Sections', order: 1, type: 'bool' },
       { key: 'maxTemperatureRows', label: 'Sensors listed', group: 'Sections', order: 2, type: 'int', min: 4, max: 30, unit: 'rows', description: 'The hottest sensors are listed first.' },
       { key: 'showFans', label: 'Fans', group: 'Sections', order: 3, type: 'bool' },
@@ -173,6 +177,14 @@ const WIDGETS = [
       { key: 'tempAlertC', label: 'Hot warning above', group: 'Alerts', order: 10, type: 'int', min: 60, max: 100, step: 1, unit: '°C' },
       { key: 'useFahrenheit', label: 'Fahrenheit', group: 'Alerts', order: 11, type: 'bool' },
     ],
+  },
+  {
+    id: 'power',
+    name: 'Hardware power',
+    description: 'CPU, GPU and supported PSU power readings',
+    category: 'hardware',
+    defaults: {},
+    fields: [],
   },
   {
     id: 'clock',
@@ -209,11 +221,15 @@ const WIDGETS = [
         'Tokyo Standard Time',
         'Pacific Standard Time',
       ],
+      showTitle: true,
+      use24Hour: true,
       showSeconds: false,
     },
     fields: [
-      { key: 'timeZoneIds', label: 'Time zones', group: 'General', order: 1, type: 'list' },
-      { key: 'showSeconds', label: 'Show seconds', group: 'General', order: 2, type: 'bool' },
+      { key: 'timeZoneIds', label: 'Cities', group: 'World clock', order: 1, type: 'timezones' },
+      { key: 'use24Hour', label: 'Use 24-hour time', group: 'World clock', order: 2, type: 'bool', description: 'Turn off for AM / PM.' },
+      { key: 'showSeconds', label: 'Show seconds', group: 'World clock', order: 3, type: 'bool' },
+      { key: 'showTitle', label: 'Show title', group: 'World clock', order: 4, type: 'bool' },
     ],
   },
   {
@@ -228,7 +244,7 @@ const WIDGETS = [
       longitude: -74.006,
       showHourly: true,
       showDaily: true,
-      dailyDays: 4,
+      forecastDays: 7,
       useFahrenheit: false,
       refreshMinutes: 30,
     },
@@ -238,8 +254,8 @@ const WIDGETS = [
       { key: 'latitude', label: 'Latitude', group: 'Advanced', order: 50, type: 'double', description: 'Filled in automatically from the city.' },
       { key: 'longitude', label: 'Longitude', group: 'Advanced', order: 51, type: 'double' },
       { key: 'showHourly', label: 'Hourly forecast', group: 'Display', order: 10, type: 'bool' },
-      { key: 'showDaily', label: 'Daily forecast', group: 'Display', order: 11, type: 'bool', description: 'Next days with high / low temperature.' },
-      { key: 'dailyDays', label: 'Days to show', group: 'Display', order: 12, type: 'int', min: 1, max: 6, step: 1, unit: 'days' },
+      { key: 'showDaily', label: 'Daily forecast', group: 'Display', order: 11, type: 'bool', description: 'Highs and lows starting today.' },
+      { key: 'forecastDays', label: 'Days to show', group: 'Display', order: 12, type: 'int', min: 1, max: 7, step: 1, unit: 'days' },
       { key: 'useFahrenheit', label: 'Fahrenheit', group: 'Display', order: 13, type: 'bool' },
       { key: 'refreshMinutes', label: 'Refresh every', group: 'Display', order: 14, type: 'int', min: 10, max: 180, step: 5, unit: 'min' },
     ],
@@ -268,17 +284,31 @@ const WIDGETS = [
   },
 ];
 
+// Every widget shares the base "Fluid placement" option (upstream WidgetSettings).
+const FLUID_FIELD = {
+  key: 'fluidPlacement',
+  label: 'Fluid placement',
+  group: 'Placement',
+  order: 900,
+  type: 'bool',
+  description: 'Move and resize freely. Ignore spacing, snapping and screen edges; overlapping other widgets is allowed.',
+};
+for (const def of WIDGETS) {
+  if (def.defaults.fluidPlacement == null) def.defaults.fluidPlacement = false;
+  if (!def.fields.some((field) => field.key === 'fluidPlacement')) def.fields.push({ ...FLUID_FIELD });
+}
+
 const byId = new Map(WIDGETS.map((w) => [w.id, w]));
 
 const DISPLAY_NAMES = Object.fromEntries(WIDGETS.map((w) => [w.id, w.name]));
 const DESCRIPTIONS = Object.fromEntries(WIDGETS.map((w) => [w.id, w.description]));
 
-const DEFAULT_WIDGET_IDS = ['cpu', 'gpu', 'ram', 'network', 'drive', 'sensors'];
+const DEFAULT_WIDGET_IDS = ['cpu', 'gpu', 'ram', 'network', 'drive', 'sensors', 'power'];
 
 const PRESET_NAMES = ['Default', 'Minimal', 'Gaming', 'Work', 'Streaming'];
 
 const PRESET_DEFINITIONS = {
-  Default: { theme: 'dark', items: ['cpu', 'gpu', 'ram', 'network', 'drive', 'sensors'] },
+  Default: { theme: 'dark', items: ['cpu', 'gpu', 'ram', 'network', 'drive', 'sensors', 'power'] },
   Minimal: { theme: 'dark', items: ['clock', 'cpu', 'ram', 'network'] },
   Gaming: { theme: 'dark', items: ['cpu', 'gpu', 'sensors', 'ram', 'network', 'drive'] },
   Work: { theme: 'light', items: ['clock', 'cpu', 'ram', 'drive', 'network', 'timezone'] },
@@ -304,6 +334,12 @@ function normalizeSettings(id, value) {
     } else if (Object.prototype.hasOwnProperty.call(value, field.key)) {
       out[field.key] = value[field.key];
     }
+  }
+  // Older weather settings counted days after today (DailyDays 1-6). The
+  // upstream forecast now includes today, so shift the saved value by one.
+  if (id === 'weather' && value.forecastDays == null && value.dailyDays != null) {
+    const days = Math.round(Number(value.dailyDays));
+    if (Number.isFinite(days)) out.forecastDays = Math.max(1, Math.min(7, days + 1));
   }
   // Keep unknown keys from older/newer layouts (forward compatible).
   for (const [key, v] of Object.entries(value)) {
@@ -335,16 +371,19 @@ function hiddenFields(id) {
 
 function placement(overrides = {}) {
   return {
-    docked: true,
+    // New widgets start as floating windows (never docked in the sidebar) with
+    // 80 % background opacity by default.
+    docked: false,
     hidden: false,
     x: 0,
     y: 0,
     width: 320,
     height: 200,
-    opacity: 1.0,
+    opacity: 0.8,
     alwaysOnTop: false,
     layer: null,
     autoPlace: false,
+    manuallyPositioned: false,
     clickThrough: false,
     snapToGrid: true,
     monitorIndex: 0,

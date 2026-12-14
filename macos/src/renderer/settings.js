@@ -20,6 +20,7 @@ import {
   formatNumber,
   withUnit,
 } from './dialog.js';
+import { zoneKey, zoneLabelValue, zoneClock, zoneOffset, ZONE_CITY_ONLY, ZONE_LIMIT } from './format.js';
 
 const instanceId = new URLSearchParams(window.location.search).get('instance') || '';
 const headerHost = document.getElementById('header');
@@ -198,6 +199,262 @@ function cityField(field, initial, coordBoxes) {
   return wrap;
 }
 
+/* ------------------------------------------------------------ clock picker */
+
+let catalogPromise = null;
+
+/** Offline city/country catalog bundled from upstream Cities.txt + IANA zones. */
+function loadClockCatalog() {
+  if (catalogPromise) return catalogPromise;
+  catalogPromise = invoke('clock:catalog').then((text) => {
+    const lines = String(text || '')
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean);
+    const seen = new Set();
+    const countries = [];
+    const cities = [];
+    for (const line of lines) {
+      const parts = line.split('|');
+      if (parts.length < 3) continue;
+      cities.push(line);
+      // Empty city denotes a country; keep one choice per distinct time zone.
+      const key = `${parts[2]}\u0000${parts[0]}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      countries.push(`${parts[0]}||${parts[2]}|${parts[3]}|${parts[4]}|`);
+    }
+    let zones = [];
+    try {
+      zones = Intl.supportedValuesOf('timeZone');
+    } catch {
+      zones = [];
+    }
+    if (!zones.includes('UTC')) zones = ['UTC', ...zones];
+    const entries = [...new Set([...countries, ...cities, ...zones])];
+    const counts = new Map();
+    for (const item of countries) {
+      const label = zoneLabelValue(item);
+      counts.set(label, (counts.get(label) || 0) + 1);
+    }
+    const multipleZones = new Set([...counts.entries()].filter(([, n]) => n > 1).map(([label]) => label));
+    return { entries, multipleZones };
+  });
+  return catalogPromise;
+}
+
+function validClockZone(entry) {
+  const id = zoneKey(entry).split('|')[0];
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: id }).format(new Date());
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function placeName(entry) {
+  const parts = String(entry).split('|');
+  if (parts.length < 6) return entry;
+  if (!parts[1]) return parts[2];
+  const region = parts[5] === parts[1] || !parts[5] ? '' : `, ${parts[5]}`;
+  return `${parts[1]}${region}, ${parts[2]}`;
+}
+
+function clockRank(entry, query) {
+  const parts = String(entry).split('|');
+  const name = (parts.length < 3 ? entry : !parts[1] ? parts[2] : parts[1]).toLowerCase();
+  const q = query.toLowerCase();
+  if (name === q) return 0;
+  if (name.startsWith(q)) return 1;
+  if (name.includes(q)) return 2;
+  return 3;
+}
+
+/** Searchable city/country/time-zone list editor (upstream ClockPicker). */
+function clockPicker(field, initial) {
+  const picker = el('div', 'clock-picker');
+  picker.appendChild(el('div', 'clock-picker-label', 'Search city, country or time zone'));
+  const searchRow = el('div', 'clock-search-row');
+  const search = textInput('', { placeholder: 'City, country or zone' });
+  const addBtn = button('Add', { primary: true });
+  addBtn.disabled = true;
+  searchRow.appendChild(search);
+  searchRow.appendChild(addBtn);
+  picker.appendChild(searchRow);
+
+  const dropdown = el('div', 'clock-dropdown');
+  dropdown.hidden = true;
+  dropdown.appendChild(el('div', 'clock-dropdown-title', 'SEARCH RESULTS'));
+  const results = el('div', 'clock-results');
+  dropdown.appendChild(results);
+  picker.appendChild(dropdown);
+
+  const count = el('div', 'clock-count');
+  const rowHost = el('div', 'clock-rows');
+  picker.appendChild(count);
+  picker.appendChild(rowHost);
+
+  const initialList = Array.isArray(initial) && initial.length ? initial : data.defaults?.timeZoneIds || [];
+  let entries = initialList.slice(0, ZONE_LIMIT).map((entry) => String(entry));
+  if (!entries.length) entries = ['UTC'];
+  values[field.key] = entries.slice();
+
+  let catalog = null;
+  let active = -1;
+  let selected = null;
+  let shown = [];
+
+  const alreadyAdded = (entry) => entries.some((item) => zoneKey(item) === entry);
+
+  const selectResult = (index) => {
+    if (active >= 0 && shown[active]) shown[active].btn.classList.remove('active');
+    if (!shown.length) return;
+    active = Math.max(0, Math.min(shown.length - 1, index));
+    const entry = shown[active];
+    entry.btn.classList.add('active');
+    selected = entry.item;
+    addBtn.disabled = alreadyAdded(selected);
+    entry.btn.scrollIntoView({ block: 'nearest' });
+  };
+
+  const runSearch = () => {
+    active = -1;
+    selected = null;
+    shown = [];
+    dropdown.hidden = true;
+    count.textContent = `Your clocks  ·  ${entries.length} / ${ZONE_LIMIT}`;
+    addBtn.disabled = true;
+    results.replaceChildren();
+    results.scrollTop = 0;
+    const query = search.value.trim();
+    if (!query || entries.length >= ZONE_LIMIT || !catalog) return;
+    dropdown.hidden = false;
+    const q = query.toLowerCase();
+    const list = catalog.entries
+      .filter((item) => item.toLowerCase().includes(q))
+      .sort((a, b) => clockRank(a, query) - clockRank(b, query));
+    for (const item of list) {
+      if (!validClockZone(item)) continue;
+      const id = item.split('|')[0];
+      const added = alreadyAdded(item);
+      const isCountry = item.includes('||');
+      const choice = el('button', 'clock-suggestion');
+      choice.type = 'button';
+      const line = el('div', 'clock-result-line');
+      const main = el('div', 'clock-result-main');
+      const labelText = isCountry ? zoneLabelValue(item) : placeName(item);
+      main.appendChild(el('div', 'clock-result-name', labelText));
+      const clock = zoneClock(item, { use24Hour: true, showSeconds: false });
+      const kind = isCountry ? 'Country' : item.includes('|') ? 'City' : 'Time zone';
+      let suffix = '';
+      if (isCountry && catalog.multipleZones.has(labelText)) {
+        suffix = `  ·  ${id.split('/').pop().replace(/_/g, ' ')}`;
+      }
+      main.appendChild(el('div', 'clock-result-detail', `${kind}  ·  UTC${zoneOffset(id)}${suffix}`));
+      line.appendChild(main);
+      line.appendChild(el('div', 'clock-result-time', added ? 'Added' : clock.time));
+      choice.appendChild(line);
+      choice.title = `${placeName(item)} · ${id}`;
+      choice.addEventListener('click', () => {
+        search.value = placeName(item);
+        active = -1;
+        dropdown.hidden = true;
+        results.replaceChildren();
+        shown = [];
+        selected = item;
+        addBtn.disabled = alreadyAdded(item);
+        if (!addBtn.disabled) addBtn.focus();
+        else count.textContent = `Already added  ·  ${entries.length} / ${ZONE_LIMIT}`;
+      });
+      results.appendChild(choice);
+      shown.push({ btn: choice, item });
+      if (results.children.length === 40) break;
+    }
+    if (!results.children.length) {
+      results.appendChild(el('div', 'clock-results-empty', 'No match. Try a nearby city or time zone.'));
+    } else {
+      selectResult(0);
+    }
+  };
+
+  const add = () => {
+    if (addBtn.disabled || entries.length >= ZONE_LIMIT || !selected) return;
+    if (alreadyAdded(selected)) {
+      count.textContent = `Already added  ·  ${entries.length} / ${ZONE_LIMIT}`;
+      return;
+    }
+    entries.push(selected);
+    values[field.key] = entries.slice();
+    search.value = '';
+    render();
+    rowHost.scrollTop = rowHost.scrollHeight;
+    search.focus();
+  };
+
+  const render = () => {
+    rowHost.replaceChildren();
+    search.disabled = entries.length >= ZONE_LIMIT;
+    runSearch();
+    entries.forEach((entry, slot) => {
+      const key = zoneKey(entry);
+      const row = el('div', 'clock-row');
+      const name = el('div', 'clock-row-name', zoneLabelValue(entry));
+      name.title = placeName(key);
+      row.appendChild(name);
+      if (zoneLabelValue(key) !== zoneLabelValue(key + ZONE_CITY_ONLY)) {
+        const toggleWrap = el('label', 'clock-row-toggle');
+        toggleWrap.title = 'Show country after city name';
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.checked = key === entry;
+        checkbox.addEventListener('change', () => {
+          entries[slot] = checkbox.checked ? key : key + ZONE_CITY_ONLY;
+          values[field.key] = entries.slice();
+          name.textContent = zoneLabelValue(entries[slot]);
+        });
+        toggleWrap.appendChild(checkbox);
+        toggleWrap.appendChild(document.createTextNode('Show country'));
+        row.appendChild(toggleWrap);
+      }
+      const remove = button('×', { subtle: true });
+      remove.classList.add('clock-row-remove');
+      remove.disabled = entries.length <= 1;
+      remove.title = `Remove ${placeName(entry)}`;
+      remove.addEventListener('click', () => {
+        entries.splice(slot, 1);
+        values[field.key] = entries.slice();
+        render();
+      });
+      row.appendChild(remove);
+      rowHost.appendChild(row);
+    });
+  };
+
+  search.addEventListener('input', runSearch);
+  search.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      add();
+    } else if (event.key === 'Escape' && !dropdown.hidden) {
+      search.value = '';
+      runSearch();
+      event.preventDefault();
+    } else if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && active >= 0 && shown.length) {
+      selectResult(active + (event.key === 'ArrowDown' ? 1 : -1));
+      event.preventDefault();
+    }
+  });
+  addBtn.addEventListener('click', add);
+
+  render();
+  loadClockCatalog().then((loaded) => {
+    catalog = loaded;
+    if (search.value.trim()) runSearch();
+  });
+  return picker;
+}
+
 /* ------------------------------------------------------------------ fields */
 
 function optionList(field) {
@@ -292,6 +549,10 @@ function buildField(field, coordBoxes) {
     return stacked(field.label, field.description, fieldNode);
   }
 
+  if (field.type === 'timezones') {
+    return clockPicker(field, raw);
+  }
+
   const input = textInput(raw ?? '');
   input.addEventListener('input', () => {
     values[field.key] = input.value;
@@ -305,8 +566,34 @@ function collectFields(schema) {
   return fields;
 }
 
+function sensorPickerRow() {
+  const wrap = el('div', 'sensor-picker-row');
+  const choose = button('Choose temperature and fan sensors…');
+  choose.addEventListener('click', async () => {
+    choose.disabled = true;
+    try {
+      await invoke('sensors:open-selection', { instanceId });
+      // The picker saved directly; pick up its hidden/label values so the
+      // next Save in this dialog does not overwrite them.
+      const fresh = await invoke('widget-settings:data', { instanceId });
+      if (fresh && !fresh.__error) {
+        data.settings.hiddenSensorIds = fresh.settings.hiddenSensorIds;
+        data.settings.sensorLabels = fresh.settings.sensorLabels;
+        values.hiddenSensorIds = fresh.settings.hiddenSensorIds;
+        values.sensorLabels = fresh.settings.sensorLabels;
+      }
+    } finally {
+      choose.disabled = false;
+    }
+  });
+  wrap.appendChild(choose);
+  return wrap;
+}
+
 function buildSettingsCards() {
   pickedCity = null;
+
+  if (data.widgetId === 'sensors') scroll.appendChild(sensorPickerRow());
 
   const fields = collectFields(data.schema || []);
   const coordBoxes = {};
@@ -367,6 +654,10 @@ function render() {
   reset.classList.add('left');
   reset.addEventListener('click', () => {
     values = { ...data.defaults, ...appearanceSeed() };
+    if (data.widgetId === 'sensors') {
+      values.hiddenSensorIds = [];
+      values.sensorLabels = {};
+    }
     pickedCity = null;
     resetGroups();
     buildSettingsCards();
@@ -412,12 +703,18 @@ async function onSave() {
     } else if (field.type === 'list') {
       if (typeof value === 'string') value = value.split(',').map((part) => part.trim()).filter(Boolean);
       if (!Array.isArray(value)) value = [];
+    } else if (field.type === 'timezones') {
+      if (!Array.isArray(value)) value = [];
+      value = value.map((entry) => String(entry)).slice(0, ZONE_LIMIT);
     } else if (field.type === 'string') {
       value = value == null ? null : String(value);
       if (value === '' && ['formatOverride', 'adapterName', 'preferredDrive'].includes(field.key)) value = null;
     }
     settings[field.key] = value;
   }
+  // Hidden sensor-picker values are edited by the sensor dialog, not by schema rows.
+  if (Array.isArray(values.hiddenSensorIds)) settings.hiddenSensorIds = values.hiddenSensorIds;
+  if (values.sensorLabels && typeof values.sensorLabels === 'object') settings.sensorLabels = values.sensorLabels;
 
   const payload = { instanceId, settings };
   if (pickedCity) payload.pickedCity = pickedCity;

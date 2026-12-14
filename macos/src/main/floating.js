@@ -7,6 +7,7 @@ const PRELOAD = path.join(__dirname, '../preload/preload.js');
 const RENDERER = path.join(__dirname, '../renderer');
 
 const SNAP_STEP = 6;
+const { MARGIN } = require('./screens');
 
 /**
  * Owns one transparent, frameless BrowserWindow per floating widget.
@@ -56,7 +57,7 @@ class FloatingWindows {
     const settings = c.settingsFor(item);
     const placement = item.placement || {};
     const width = Math.round(Math.max(260, Math.min(1200, placement.width || 320)));
-    const height = Math.round(Math.max(120, Math.min(2000, placement.height || 200)));
+    const height = Math.round(Math.max(60, Math.min(2000, placement.height || 200)));
     const pos = this.initialPosition(item, width, height);
 
     const win = new BrowserWindow({
@@ -99,6 +100,8 @@ class FloatingWindows {
       lastHeight: height,
       large: Boolean(placement.largeSize),
       zoom: placement.largeSize ? 1.35 : 1,
+      fitScale: 1,
+      ignoreMovesUntil: 0,
     };
     this.windows.set(item.instanceId, entry);
 
@@ -114,7 +117,8 @@ class FloatingWindows {
     });
 
     win.on('moved', () => {
-      if (entry.destroyed || entry.restoring || this.drag?.instanceId === item.instanceId || this.resize?.instanceId === item.instanceId) return;
+      if (entry.destroyed || entry.restoring || Date.now() < entry.ignoreMovesUntil) return;
+      if (this.drag?.instanceId === item.instanceId || this.resize?.instanceId === item.instanceId) return;
       clearTimeout(entry.movedTimer);
       entry.movedTimer = setTimeout(() => this.persistNativeMove(item.instanceId), 260);
     });
@@ -154,8 +158,8 @@ class FloatingWindows {
     const placement = item.placement || {};
     const win = entry.win;
     const large = Boolean(placement.largeSize);
-    const zoom = large ? 1.35 : 1;
-    if (zoom !== entry.zoom) {
+    const zoom = (large ? 1.35 : 1) * (entry.fitScale || 1);
+    if (Math.abs(zoom - entry.zoom) > 1e-6) {
       entry.zoom = zoom;
       win.webContents.setZoomFactor(zoom);
     }
@@ -219,8 +223,10 @@ class FloatingWindows {
     if (!entry || entry.destroyed || this.resize?.instanceId === instanceId) return;
     const work = this.controller.workAreaForItem(entry.item);
     const zoom = entry.win.webContents.getZoomFactor() || 1;
-    const max = Math.max(120, work.height - 8);
-    const height = Math.max(120, Math.min(max, Math.round(Number(cssHeight) * zoom)));
+    // Floating widgets always grow to their full content height (upstream
+    // 1.0.29 removed the screen-height cap and the internal scroll viewport).
+    void work;
+    const height = Math.max(60, Math.min(8000, Math.round(Number(cssHeight) * zoom)));
     const bounds = entry.win.getBounds();
     if (Math.abs(bounds.height - height) < 1) return;
     entry.suppressMoved = true;
@@ -228,6 +234,51 @@ class FloatingWindows {
     entry.suppressMoved = false;
     entry.lastHeight = height;
     this.controller.setDetachedSize(instanceId, bounds.width, height);
+  }
+
+  isFluid(item) {
+    return Boolean(this.controller.settingsFor(item)?.fluidPlacement);
+  }
+
+  /**
+   * Applies a computed spacing layout. `factor` (≤ 1) shrinks the widget's
+   * content zoom relative to its current zoom, mirroring SetDesktopScale.
+   */
+  applySpacedBounds(instanceId, bounds, factor = 1) {
+    const entry = this.windows.get(instanceId);
+    if (!entry || entry.destroyed) return;
+    if (Math.abs(factor - 1) > 1e-6) {
+      const large = Boolean(entry.item.placement?.largeSize);
+      entry.zoom = (entry.zoom || 1) * factor;
+      entry.fitScale = entry.zoom / (large ? 1.35 : 1);
+      entry.win.webContents.setZoomFactor(entry.zoom);
+    }
+    entry.ignoreMovesUntil = Date.now() + 500;
+    entry.restoring = true;
+    entry.suppressMoved = true;
+    entry.win.setBounds(
+      {
+        x: Math.round(bounds.x),
+        y: Math.round(bounds.y),
+        width: Math.max(120, Math.round(bounds.width)),
+        height: Math.max(60, Math.round(bounds.height)),
+      },
+      false,
+    );
+    entry.restoring = false;
+    entry.suppressMoved = false;
+    entry.lastHeight = Math.round(bounds.height);
+    entry.lastWidth = Math.round(bounds.width);
+  }
+
+  /** Reset fit scaling (used when the widget's base size changes explicitly). */
+  resetFitScale(instanceId) {
+    const entry = this.windows.get(instanceId);
+    if (!entry || entry.destroyed) return;
+    if (Math.abs((entry.fitScale || 1) - 1) < 1e-6) return;
+    entry.fitScale = 1;
+    entry.zoom = entry.item.placement?.largeSize ? 1.35 : 1;
+    entry.win.webContents.setZoomFactor(entry.zoom);
   }
 
   setWidth(instanceId, width, height) {
@@ -283,32 +334,55 @@ class FloatingWindows {
     if (!entry || entry.destroyed) return;
 
     const bounds = entry.win.getBounds();
+    const cursor = screen.getCursorScreenPoint();
+    const fluid = this.isFluid(entry.item);
     let { x, y } = bounds;
-    if (this.controller.isGridSnapEnabled(instanceId)) {
-      x = Math.round(x / SNAP_STEP) * SNAP_STEP;
-      y = Math.round(y / SNAP_STEP) * SNAP_STEP;
-      entry.win.setPosition(x, y, false);
+    if (!fluid) {
+      const work = this.controller.workAreaAtPoint(cursor, entry.item);
+      const clampX = (value) =>
+        Math.max(work.x + MARGIN, Math.min(value, Math.max(work.x + MARGIN, work.x + work.width - bounds.width - MARGIN)));
+      const clampY = (value) =>
+        Math.max(work.y + MARGIN, Math.min(value, Math.max(work.y + MARGIN, work.y + work.height - bounds.height - MARGIN)));
+      x = clampX(x);
+      y = clampY(y);
+      if (this.controller.isGridSnapEnabled(instanceId)) {
+        x = Math.round(x / SNAP_STEP) * SNAP_STEP;
+        y = Math.round(y / SNAP_STEP) * SNAP_STEP;
+        x = clampX(x);
+        y = clampY(y);
+      }
+      entry.win.setPosition(Math.round(x), Math.round(y), false);
     }
     const final = entry.win.getBounds();
-    this.controller.placeDetached(instanceId, final.x, final.y, final.width, final.height, { userMove: drag.moved });
+    this.controller.placeDetached(instanceId, final.x, final.y, final.width, final.height, {
+      userMove: drag.moved,
+      anchorPoint: cursor,
+    });
+    if (drag.moved) this.controller.keepManualPosition(instanceId);
   }
 
   persistNativeMove(instanceId) {
     const entry = this.windows.get(instanceId);
     if (!entry || entry.destroyed) return;
     if (this.drag?.instanceId === instanceId || this.resize?.instanceId === instanceId) return;
+    if (Date.now() < entry.ignoreMovesUntil) return;
+    if (this.controller.adjustingSpacing) return;
     const bounds = entry.win.getBounds();
+    const cursor = screen.getCursorScreenPoint();
+    const fluid = this.isFluid(entry.item);
     let { x, y } = bounds;
-    if (this.controller.isGridSnapEnabled(instanceId)) {
-      const sx = Math.round(x / SNAP_STEP) * SNAP_STEP;
-      const sy = Math.round(y / SNAP_STEP) * SNAP_STEP;
-      if (sx !== x || sy !== y) {
-        x = sx;
-        y = sy;
-        entry.win.setPosition(x, y, false);
+    if (!fluid) {
+      const work = this.controller.workAreaAtPoint(cursor, entry.item);
+      x = Math.max(work.x + MARGIN, Math.min(x, Math.max(work.x + MARGIN, work.x + work.width - bounds.width - MARGIN)));
+      y = Math.max(work.y + MARGIN, Math.min(y, Math.max(work.y + MARGIN, work.y + work.height - bounds.height - MARGIN)));
+      if (this.controller.isGridSnapEnabled(instanceId)) {
+        x = Math.round(x / SNAP_STEP) * SNAP_STEP;
+        y = Math.round(y / SNAP_STEP) * SNAP_STEP;
       }
+      if (Math.round(x) !== bounds.x || Math.round(y) !== bounds.y) entry.win.setPosition(Math.round(x), Math.round(y), false);
     }
-    this.controller.placeDetached(instanceId, x, y, bounds.width, bounds.height, { userMove: true });
+    this.controller.placeDetached(instanceId, x, y, bounds.width, bounds.height, { userMove: true, anchorPoint: cursor });
+    this.controller.keepManualPosition(instanceId);
   }
 
   // ---------------------------------------------------------------- resizing
@@ -352,6 +426,7 @@ class FloatingWindows {
     if (!entry || entry.destroyed) return;
     const b = entry.win.getBounds();
     this.controller.placeDetached(instanceId, b.x, b.y, b.width, b.height, { userMove: true });
+    this.controller.keepManualPosition(instanceId);
   }
 
   setResizeMode(instanceId, on) {
@@ -549,6 +624,9 @@ class FloatingWindows {
         click: () => c.toggleResizeMode(instanceId),
       },
       { label: 'Settings…', click: () => c.openWidgetSettings(instanceId) },
+      ...(item.widgetId === 'sensors'
+        ? [{ label: 'Choose sensors…', click: () => c.openSensorSelection(instanceId) }]
+        : []),
       { label: 'Dock to sidebar', click: () => c.dockInstance(instanceId) },
       { type: 'separator' },
       { label: 'Remove widget', click: () => c.removeInstance(instanceId) },

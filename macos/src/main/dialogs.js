@@ -25,6 +25,7 @@ class Dialogs {
   constructor(controller) {
     this.controller = controller;
     this.widgetWindows = new Map(); // instanceId -> BrowserWindow
+    this.sensorWindows = new Map(); // instanceId -> BrowserWindow
     this.appSettingsWindow = null;
     this.nameWindow = null;
     this.aboutWindow = null;
@@ -188,6 +189,32 @@ class Dialogs {
     return win;
   }
 
+  /** Sensor picker for the Hardware sensors widget (upstream SensorSelectionWindow). */
+  sensorSelection(instanceId) {
+    const data = this.controller.sensorSelectionData(instanceId);
+    if (!data) return null;
+    const existing = this.sensorWindows.get(instanceId);
+    if (existing && !existing.isDestroyed()) {
+      existing.show();
+      existing.focus();
+      return existing;
+    }
+    const win = this.create('sensors.html', {
+      title: data.title,
+      width: 840,
+      height: 740,
+      minWidth: 640,
+      minHeight: 360,
+      resizable: true,
+      query: { instance: instanceId },
+    });
+    this.sensorWindows.set(instanceId, win);
+    win.on('closed', () => {
+      this.sensorWindows.delete(instanceId);
+    });
+    return win;
+  }
+
   about() {
     if (this.aboutWindow && !this.aboutWindow.isDestroyed()) {
       this.aboutWindow.show();
@@ -272,6 +299,10 @@ class Dialogs {
       if (!win.isDestroyed()) win.destroy();
     }
     this.widgetWindows.clear();
+    for (const win of this.sensorWindows.values()) {
+      if (!win.isDestroyed()) win.destroy();
+    }
+    this.sensorWindows.clear();
     for (const win of [this.appSettingsWindow, this.nameWindow, this.aboutWindow]) {
       if (win && !win.isDestroyed()) win.destroy();
     }

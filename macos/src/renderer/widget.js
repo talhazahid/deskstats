@@ -52,7 +52,9 @@ function measure() {
     if (!widget) return;
     // Root report is CSS px; the main process multiplies by the window's page
     // zoom (1.35 for large widgets), matching what setBounds expects.
-    const height = Math.ceil(root.getBoundingClientRect().height + 20);
+    const style = getComputedStyle(document.body);
+    const padY = (parseFloat(style.paddingTop) || 0) + (parseFloat(style.paddingBottom) || 0);
+    const height = Math.ceil(root.getBoundingClientRect().height + padY);
     if (height < 40 || Math.abs(height - lastHeight) < 1) return;
     lastHeight = height;
     invoke('widget:height', { instanceId, height });

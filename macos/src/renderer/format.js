@@ -188,6 +188,106 @@ export function zoneLabel(id) {
   return text;
 }
 
+/* ---- World clock helpers (upstream TimezoneSettings.Label / TimezoneViewModel) ---- */
+
+export const ZONE_LIMIT = 20;
+export const ZONE_CITY_ONLY = '|city-only';
+
+const LEGACY_ZONE_NAMES = {
+  'Eastern Standard Time': ['New York', 'United States'],
+  'Central European Standard Time': ['Warsaw', 'Poland'],
+  'Tokyo Standard Time': ['Tokyo', 'Japan'],
+  'Pacific Standard Time': ['Los Angeles', 'United States'],
+};
+
+/** Entry without the optional |city-only suffix. */
+export function zoneKey(entry) {
+  const text = String(entry ?? '');
+  return text.endsWith(ZONE_CITY_ONLY) ? text.slice(0, -ZONE_CITY_ONLY.length) : text;
+}
+
+/** Parsed catalog fields of an entry (IANA|City|Country|ISO2|ISO3|Region). */
+export function zonePlace(entry) {
+  const key = zoneKey(entry);
+  const parts = key.split('|');
+  if (parts.length >= 3) {
+    return {
+      id: parts[0],
+      city: parts[1] || '',
+      country: parts[2] || '',
+      iso2: parts[3] || '',
+      iso3: parts[4] || '',
+      region: parts[5] || '',
+    };
+  }
+  return { id: key, city: '', country: '', iso2: '', iso3: '', region: '' };
+}
+
+/** Display label: country, "City, Country", city-only or legacy Windows id. */
+export function zoneLabelValue(entry) {
+  const key = zoneKey(entry);
+  const parts = key.split('|');
+  if (parts.length >= 3 && parts[1] === '') return parts[2];
+  let city;
+  let country;
+  if (parts.length >= 3) {
+    city = parts[1];
+    country = parts[2];
+  } else if (LEGACY_ZONE_NAMES[key]) {
+    [city, country] = LEGACY_ZONE_NAMES[key];
+  } else {
+    city = key.split('/').pop().replace(/_/g, ' ');
+    country = '';
+  }
+  return country.length === 0 || entry !== key ? city : `${city}, ${country}`;
+}
+
+/** UTC offset rendered like .NET DateTimeOffset "zzz" (+05:00 / -04:00). */
+export function zoneOffset(zone, date = new Date()) {
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', { timeZone: zone, timeZoneName: 'longOffset' }).formatToParts(date);
+    const name = (parts.find((part) => part.type === 'timeZoneName') || {}).value || 'GMT';
+    const match = /GMT([+-])(\d{1,2})(?::(\d{2}))?/.exec(name);
+    if (!match) return '+00:00';
+    return `${match[1]}${match[2].padStart(2, '0')}:${match[3] || '00'}`;
+  } catch {
+    return '+00:00';
+  }
+}
+
+/**
+ * Time + detail line for one world-clock row:
+ *   time   "15:05" / "15:05:09" (24 h) or "3:05 PM" / "3:05:09 PM"
+ *   detail "Mon, 14 Dec  ·  UTC+01:00"
+ */
+export function zoneClock(entry, options = {}, date = new Date()) {
+  const zone = ianaZone(zoneKey(entry).split('|')[0]);
+  if (!zone) return { time: '—', detail: '' };
+  const use24 = options.use24Hour !== false;
+  const showSeconds = Boolean(options.showSeconds);
+  try {
+    const time = new Intl.DateTimeFormat('en-US', {
+      timeZone: zone,
+      hour: use24 ? '2-digit' : 'numeric',
+      minute: '2-digit',
+      ...(showSeconds ? { second: '2-digit' } : {}),
+      hour12: !use24,
+      ...(use24 ? { hourCycle: 'h23' } : {}),
+    }).format(date);
+    const parts = new Intl.DateTimeFormat('en-GB', {
+      timeZone: zone,
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+    }).formatToParts(date);
+    const pick = (type) => (parts.find((part) => part.type === type) || {}).value || '';
+    const detail = `${pick('weekday')}, ${pick('day')} ${pick('month')}  ·  UTC${zoneOffset(zone, date)}`;
+    return { time, detail };
+  } catch {
+    return { time: '—', detail: '' };
+  }
+}
+
 export function zoneTime(id, showSeconds, date = new Date()) {
   const zone = ianaZone(id);
   if (!zone) return '—';

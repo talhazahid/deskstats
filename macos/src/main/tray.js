@@ -62,21 +62,30 @@ class TrayMenu {
       label: 'Add widget',
       submenu: [],
     };
-    for (const category of defs.CATEGORY_ORDER) {
-      const widgets = defs.WIDGETS.filter((widget) => widget.category === category).sort((a, b) =>
-        a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }),
-      );
-      if (!widgets.length) continue;
+    const widgetChoice = (widget) => ({
+      label: widget.name,
+      type: 'checkbox',
+      checked: c.isWidgetShown(widget.id),
+      toolTip: widget.description,
+      click: () => c.toggleWidget(widget.id),
+    });
+
+    // Hardware stays a category submenu. World Clock and Weather are listed
+    // directly in the Add widget menu; the Time, Internet and System categories
+    // are intentionally not shown.
+    const hardwareWidgets = defs.WIDGETS.filter((widget) => widget.category === 'hardware').sort((a, b) =>
+      a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }),
+    );
+    if (hardwareWidgets.length) {
       addWidget.submenu.push({
-        label: defs.CATEGORY_LABELS[category] || category,
-        submenu: widgets.map((widget) => ({
-          label: widget.name,
-          type: 'checkbox',
-          checked: c.isWidgetShown(widget.id),
-          toolTip: widget.description,
-          click: () => c.toggleWidget(widget.id),
-        })),
+        label: 'Hardware',
+        submenu: hardwareWidgets.map(widgetChoice),
       });
+    }
+    addWidget.submenu.push({ type: 'separator' });
+    for (const id of ['timezone', 'weather']) {
+      const widget = defs.widget(id);
+      if (widget) addWidget.submenu.push(widgetChoice(widget));
     }
     addWidget.submenu.push({ type: 'separator' });
     addWidget.submenu.push({ label: 'Show all hardware widgets', click: () => c.showAllHardwareWidgets() });

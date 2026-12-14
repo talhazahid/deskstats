@@ -55,6 +55,16 @@ function appearanceFor(theme, placement = {}, settings = {}, options = {}) {
   vars['--section-bg'] = card.sectionBg;
   vars['--section-border'] = card.sectionBorder;
   vars['--card-shadow'] = card.shadow;
+  // Upstream ClockBackgroundBrush: the World Clock has no inner sections to
+  // carry the background in frameless mode, so it paints the card/section fill
+  // itself (framed: card fill, frameless: section fill).
+  vars['--clock-bg'] = card.showFrame ? card.cardBg : card.sectionBg;
+  // Floating widget chrome: with the card frame off (default) the window has
+  // no transparent shadow margin and the card has no padding/border, so only
+  // the sections are visible and the configured gap is the real gap.
+  vars['--widget-inset'] = card.showFrame ? '10px' : '0px';
+  vars['--card-padding'] = card.showFrame ? '8px' : '0px';
+  vars['--card-border-width'] = card.showFrame ? '1px' : '0px';
   vars['--scheme'] = card.theme;
 
   return {

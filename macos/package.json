@@ -1,7 +1,7 @@
 {
   "name": "deskstats-macos",
   "productName": "DeskStats",
-  "version": "1.0.14",
+  "version": "1.0.43",
   "description": "DeskStats for macOS — desktop hardware monitor widgets (Apple Silicon port of talhazahid/deskstats)",
   "main": "src/main/index.js",
   "license": "GPL-3.0-or-later",

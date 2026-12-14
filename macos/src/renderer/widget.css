@@ -9,10 +9,20 @@ html, body {
 }
 
 body {
-  padding: 10px;
-  overflow-y: auto;
-  overflow-x: hidden;
+  /* 0 in frameless mode (default), 10px only when the outer card frame is on. */
+  padding: var(--widget-inset, 0px);
+  /* Floating widgets always grow to their full content height; there is no
+     internal scroll viewport (upstream 1.0.29). */
+  overflow: hidden;
   cursor: default;
+}
+
+/* Frameless floating widget: the outer card draws nothing and takes no space —
+   no border, no padding, no shadow. Only the inner sections are visible. */
+#root > .widget-card {
+  padding: var(--card-padding, 0px);
+  border-width: var(--card-border-width, 0px);
+  box-shadow: none;
 }
 
 body.dragging { cursor: grabbing; }

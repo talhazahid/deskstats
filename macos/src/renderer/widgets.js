@@ -16,13 +16,13 @@ import {
   titleCase,
   shortenCpuName,
   shortenGpuName,
-  zoneTime,
-  zoneLabel,
+  zoneLabelValue,
+  zoneClock,
+  ZONE_LIMIT,
   monthTitle,
   weekdayNames,
   dateLine,
   clockParts,
-  weatherCode,
   aqiLabel,
   shortHourLabel,
   shortDayLabel,
@@ -30,6 +30,7 @@ import {
   updatedLabel,
 } from './format.js';
 import { ring, ringWithText, barGraph } from './graphs.js';
+import { weatherIconElement, createWeatherSymbol, weatherSymbol, preloadWeatherAssets } from './weather-icons.js';
 
 const h = (tag, className, text) => {
   const node = document.createElement(tag);
@@ -239,7 +240,7 @@ function cpuWidget(state) {
       }
       columns.appendChild(
         section({
-          title: 'CORES',
+          title: 'CPU THREADS',
           right: `${cores.length} threads · max ${Math.round(busiest)}%`,
           children: [grid],
         }),
@@ -253,7 +254,7 @@ function cpuWidget(state) {
       details.appendChild(row('Package power', cpu?.packagePowerW != null ? `${Number(cpu.packagePowerW).toFixed(1)} W` : '—'));
       details.appendChild(row('Core voltage', cpu?.voltage > 0 ? voltage(cpu.voltage) : '—'));
       details.appendChild(row('CPU fan', fanText(snap, cpu?.fanRpm)));
-      columns.appendChild(section({ title: 'DETAILS', children: [details], className: 'last' }));
+      columns.appendChild(section({ title: 'CPU DETAILS', children: [details], className: 'last' }));
     }
   };
 
@@ -373,7 +374,7 @@ function gpuWidget(state) {
 
     if (s.showDetails) {
       const details = h('div');
-      if (s.showVram) details.appendChild(row('Video memory', vramText, { dot: 'var(--purple)' }));
+      if (s.showVram) details.appendChild(row('Video memory (VRAM)', vramText, { dot: 'var(--purple)' }));
       if (s.showTemperature) details.appendChild(row('Temperature', tempText || '—', { dot: 'var(--warning)' }));
       if (s.showClock) {
         details.appendChild(row('Core clock', clockText, { dot: 'var(--success)' }));
@@ -384,10 +385,10 @@ function gpuWidget(state) {
           ),
         );
       }
-      details.appendChild(row('Fan', gpu?.fanPercent != null ? percent(gpu.fanPercent) : (snap?.fanless ? 'No fan' : '—')));
+      details.appendChild(row('GPU fan', gpu?.fanPercent != null ? percent(gpu.fanPercent) : (snap?.fanless ? 'No fan' : '—')));
       details.appendChild(row('Voltage', gpu?.voltage > 0 ? voltage(gpu.voltage) : '—'));
       if (gpu?.memoryPowerW != null) details.appendChild(row('Memory power', `${Number(gpu.memoryPowerW).toFixed(2)} W`));
-      columns.appendChild(section({ title: 'DETAILS', children: [details] }));
+      columns.appendChild(section({ title: 'GPU DETAILS', children: [details] }));
     }
   };
 
@@ -431,13 +432,13 @@ function ramWidget(state) {
     rings.appendChild(
       ringWithText(
         { value: usedPercent, size: 86, thickness: 7, color: 'var(--accent)' },
-        { text: percent(usedPercent), caption: 'MEMORY', valueSize: 20 },
+        { text: percent(usedPercent), caption: 'RAM', valueSize: 20 },
       ),
     );
     rings.appendChild(
       ringWithText(
         { value: virtualPercent || 0, size: 86, thickness: 7, color: 'var(--pink)' },
-        { text: virtualPercent != null ? percent(virtualPercent) : '—', caption: 'COMMIT', valueSize: 20 },
+        { text: virtualPercent != null ? percent(virtualPercent) : '—', caption: 'COMMITTED', valueSize: 20 },
       ),
     );
 
@@ -448,7 +449,7 @@ function ramWidget(state) {
       wrap.appendChild(bar(history, { maximum: 100, capacity, height: 22 }));
       children.push(wrap);
     }
-    columns.appendChild(section({ title: 'MEMORY', badge: alert, children }));
+    columns.appendChild(section({ title: 'MEMORY (RAM)', badge: alert, children }));
 
     if (s.showDetails) {
       const details = h('div');
@@ -471,8 +472,21 @@ function ramWidget(state) {
       const processes = (snap?.processes || []).slice(0, clamp(s.processCount, 1, 30));
       if (processes.length) {
         const list = h('div');
-        for (const process of processes) list.appendChild(row(process.name, bytes(process.bytes)));
-        columns.appendChild(section({ title: 'PROCESSES', children: [list] }));
+        for (const process of processes) {
+          const line = h('div', 'row app-memory-row');
+          const left = h('div', 'app-memory-left');
+          left.appendChild(h('div', 'app-memory-name', process.name));
+          if (process.details) left.appendChild(h('div', 'app-memory-details', process.details));
+          line.appendChild(left);
+          line.appendChild(h('div', 'row-value', bytes(process.bytes)));
+          list.appendChild(line);
+        }
+        columns.appendChild(
+          section({
+            title: 'APP MEMORY',
+            children: [h('div', 'section-subtitle', 'Working set · includes shared memory'), list],
+          }),
+        );
       }
     }
   };
@@ -776,6 +790,8 @@ function sensorsWidget(state) {
 
   const render = () => {
     const s = settingsOf(state, {
+      hiddenSensorIds: [],
+      sensorLabels: {},
       showTemperatures: true,
       maxTemperatureRows: 12,
       showFans: true,
@@ -786,7 +802,15 @@ function sensorsWidget(state) {
     const snap = state.snapshot;
     const cpuTemp = snap?.cpu?.temperatureC ?? null;
     const gpuTemp = snap?.gpus?.[0]?.temperatureC ?? null;
-    const sensors = Array.isArray(snap?.sensors) ? snap.sensors : [];
+    const sensorKey = (sensor) => sensor.id || `${sensor.kind}|${sensor.group}|${sensor.name}`;
+    const hidden = new Set(Array.isArray(s.hiddenSensorIds) ? s.hiddenSensorIds : []);
+    const sensorLabels = s.sensorLabels && typeof s.sensorLabels === 'object' ? s.sensorLabels : {};
+    const sensorLabel = (sensor) => {
+      const custom = sensorLabels[sensorKey(sensor)];
+      if (typeof custom === 'string' && custom.trim()) return custom;
+      return sensor.name.startsWith(sensor.group) ? sensor.name : `${sensor.group} · ${sensor.name}`;
+    };
+    const sensors = (Array.isArray(snap?.sensors) ? snap.sensors : []).filter((sensor) => !hidden.has(sensorKey(sensor)));
     const fanReadings = sensors.filter((sensor) => sensor.kind === 'fan');
     const maxFan = fanReadings.length ? Math.max(...fanReadings.map((fan) => fan.value)) : 0;
     const fullScale = Math.max(500, s.fanFullScaleRpm);
@@ -830,10 +854,10 @@ function sensorsWidget(state) {
         { value: fanless ? 0 : fanPercent, size: 74, thickness: 5, color: 'var(--accent)' },
         fanless
           ? { text: 'No fan', caption: 'FANLESS', valueSize: 11.5 }
-          : { text: fanLabel, caption: 'FANS', valueSize: 16 },
+          : { text: fanLabel, caption: 'FAN RPM', valueSize: 16 },
       ),
     );
-    columns.appendChild(section({ title: 'SENSORS', badge: alert, children: [rings] }));
+    columns.appendChild(section({ title: 'HARDWARE SENSORS', badge: alert, children: [rings] }));
 
     const temperatures = sensors
       .filter((sensor) => sensor.kind === 'temperature')
@@ -843,21 +867,21 @@ function sensorsWidget(state) {
       const list = h('div');
       for (const sensor of temperatures) {
         const line = h('div', 'row');
-        const label = h('div', 'row-label', sensor.name.startsWith(sensor.group) ? sensor.name : `${sensor.group} · ${sensor.name}`);
+        const label = h('div', 'row-label', sensorLabel(sensor));
         line.appendChild(label);
         line.appendChild(h('div', 'row-value', longTemp(sensor.value)));
         line.appendChild(ring({ value: clamp(sensor.value, 0, 100), size: 14, thickness: 2.5, color: 'var(--accent)' }));
         line.lastChild.style.marginLeft = '8px';
         list.appendChild(line);
       }
-      columns.appendChild(section({ title: 'TEMPERATURE', children: [list] }));
+      columns.appendChild(section({ title: 'HARDWARE TEMPERATURES', children: [list] }));
     }
 
     if (s.showFans && fanReadings.filter((fan) => fan.value >= 1).length) {
       const list = h('div');
       for (const fan of fanReadings.filter((item) => item.value >= 1)) {
         const line = h('div', 'row');
-        line.appendChild(h('div', 'row-label', fan.name.startsWith(fan.group) ? fan.name : `${fan.group} · ${fan.name}`));
+        line.appendChild(h('div', 'row-label', sensorLabel(fan)));
         line.appendChild(h('div', 'row-value', rpm(fan.value)));
         const gauge = ring({
           value: clamp((fan.value / fullScale) * 100, 0, 100),
@@ -869,9 +893,94 @@ function sensorsWidget(state) {
         line.appendChild(gauge);
         list.appendChild(line);
       }
-      columns.appendChild(section({ title: 'FANS', children: [list] }));
+      columns.appendChild(section({ title: 'FAN SPEEDS', children: [list] }));
     }
   };
+
+  return {
+    element: card,
+    update() {
+      render();
+    },
+    tick() {},
+  };
+}
+
+/* ---------------------------------------------------------------- Power */
+
+function powerWidget(state) {
+  const card = h('div', 'widget-card');
+  const columns = h('div', 'columns');
+  card.appendChild(columns);
+
+  const render = () => {
+    const snap = state.snapshot;
+    const readings = (Array.isArray(snap?.sensors) ? snap.sensors : [])
+      .filter((sensor) => sensor.kind === 'power' && Number.isFinite(sensor.value) && sensor.value >= 0)
+      .map((sensor) => ({ group: sensor.group, name: sensor.name, value: sensor.value }));
+    if (
+      snap?.cpu?.packagePowerW != null &&
+      Number.isFinite(snap.cpu.packagePowerW) &&
+      snap.cpu.packagePowerW >= 0 &&
+      !readings.some((s) => /^CPU/i.test(s.group) && /Package/i.test(s.name))
+    ) {
+      readings.unshift({ group: 'CPU', name: 'Package', value: snap.cpu.packagePowerW });
+    }
+    const order = (group) => (/^CPU/i.test(group) ? 0 : /^GPU/i.test(group) ? 1 : 2);
+    readings.sort(
+      (a, b) =>
+        order(a.group) - order(b.group) ||
+        a.group.localeCompare(b.group) ||
+        (a.name.includes('Total board') ? 0 : 1) - (b.name.includes('Total board') ? 0 : 1),
+    );
+
+    columns.replaceChildren();
+    const body = h('div');
+    body.appendChild(h('div', 'section-title power-title', 'HARDWARE POWER'));
+    for (const reading of readings) {
+      const line = h('div', 'power-row');
+      const left = h('div', 'power-left');
+      left.appendChild(h('div', 'row-label power-name', reading.group));
+      left.appendChild(h('div', 'power-device', reading.name));
+      line.appendChild(left);
+      line.appendChild(h('div', 'row-value power-value', `${reading.value.toFixed(1)} W`));
+      body.appendChild(line);
+    }
+    const gpuGroups = new Map();
+    for (const reading of readings) {
+      if (!/^GPU/i.test(reading.group)) continue;
+      if (!gpuGroups.has(reading.group)) gpuGroups.set(reading.group, []);
+      gpuGroups.get(reading.group).push(reading);
+    }
+    const board = [...gpuGroups.entries()]
+      .filter(([, items]) => !items.some((item) => item.name.includes('Total board')))
+      .map(([group]) => `${group}: total board power unavailable. Chip/package readings cover a different scope.`)
+      .join('\n');
+    const boardHint =
+      board ||
+      (!gpuGroups.size && (snap?.gpus || []).length > 0
+        ? 'GPU power unavailable: the graphics driver is not exposing a readable power sensor.'
+        : '');
+    const hint =
+      readings.length === 0
+        ? 'Power readings are unavailable on this hardware.'
+        : readings.some((reading) => /^PSU/i.test(reading.group))
+          ? 'Readings can overlap. PSU output is not wall-socket consumption.'
+          : 'Total system power unavailable: macOS does not expose PSU or board telemetry. Component readings are not added together.';
+    if (boardHint) body.appendChild(h('div', 'power-hint', boardHint));
+    body.appendChild(h('div', 'power-hint', hint));
+    if (snap?.timestamp) {
+      const d = new Date(snap.timestamp);
+      const p2 = (n) => String(n).padStart(2, '0');
+      body.appendChild(
+        h('div', 'power-updated', `Live readings · ${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`),
+      );
+    } else {
+      body.appendChild(h('div', 'power-updated', 'Waiting for sensor readings…'));
+    }
+    columns.appendChild(section({ children: [body] }));
+  };
+  render();
 
   return {
     element: card,
@@ -988,27 +1097,58 @@ function clockWidget(state) {
 
 function timezoneWidget(state) {
   const card = h('div', 'widget-card worldclock');
+  const inner = h('div', 'wc-inner');
+  const title = h('div', 'wc-title', 'WORLD CLOCK');
+  const scroll = h('div', 'wc-scroll');
+  const list = h('div', 'wc-list');
+  scroll.appendChild(list);
+  inner.appendChild(title);
+  inner.appendChild(scroll);
+  card.appendChild(inner);
+
+  const defaults = {
+    timeZoneIds: ['UTC', 'Eastern Standard Time', 'Central European Standard Time', 'Tokyo Standard Time', 'Pacific Standard Time'],
+    showTitle: true,
+    use24Hour: true,
+    showSeconds: false,
+  };
+
+  let signature = '';
+  let rows = [];
+
   const render = () => {
-    const s = settingsOf(state, { showSeconds: false, timeZoneIds: ['UTC', 'Eastern Standard Time', 'Central European Standard Time', 'Tokyo Standard Time', 'Pacific Standard Time'] });
-    const ids = Array.isArray(s.timeZoneIds) && s.timeZoneIds.length
-      ? s.timeZoneIds
-      : ['UTC', 'Eastern Standard Time', 'Central European Standard Time', 'Tokyo Standard Time'];
-    card.replaceChildren();
-    const header = h('div', 'widget-title');
-    header.appendChild(icon('timezone'));
-    header.appendChild(h('span', null, 'WORLD CLOCK'));
-    card.appendChild(header);
-    const list = h('div', 'wc-list');
-    const now = new Date();
-    for (const id of ids) {
-      const rowNode = h('div', 'wc-row');
-      rowNode.appendChild(h('div', 'wc-label', zoneLabel(id)));
-      rowNode.appendChild(h('div', 'wc-time', zoneTime(id, s.showSeconds, now)));
-      list.appendChild(rowNode);
+    const s = settingsOf(state, defaults);
+    const entries = (Array.isArray(s.timeZoneIds) && s.timeZoneIds.length ? s.timeZoneIds : defaults.timeZoneIds).slice(0, ZONE_LIMIT);
+    const nextSignature = JSON.stringify(entries);
+    if (nextSignature !== signature) {
+      signature = nextSignature;
+      list.replaceChildren();
+      rows = entries.map((entry) => {
+        const rowNode = h('div', 'wc-row');
+        const left = h('div', 'wc-left');
+        const labelText = zoneLabelValue(entry);
+        const label = h('div', 'wc-label', labelText);
+        label.title = labelText;
+        const detail = h('div', 'wc-detail');
+        left.appendChild(label);
+        left.appendChild(detail);
+        const time = h('div', 'wc-time');
+        rowNode.appendChild(left);
+        rowNode.appendChild(time);
+        list.appendChild(rowNode);
+        return { entry, detail, time };
+      });
     }
-    card.appendChild(list);
+    title.style.display = s.showTitle === false ? 'none' : '';
+    const now = new Date();
+    for (const row of rows) {
+      const clock = zoneClock(row.entry, { use24Hour: s.use24Hour !== false, showSeconds: Boolean(s.showSeconds) }, now);
+      row.time.textContent = clock.time;
+      row.detail.textContent = clock.detail;
+    }
   };
   render();
+
   return {
     element: card,
     update() {
@@ -1022,10 +1162,43 @@ function timezoneWidget(state) {
 
 /* -------------------------------------------------------------- Weather */
 
+const WEATHER_GLYPHS = {
+  humidity: 'M8 1 Q2 8 2 11 A6 6 0 0 0 14 11 Q14 8 8 1Z',
+  rain: 'M1 9 A7 7 0 0 1 15 9 Q12 7 8 9 Q5 7 1 9 M8 1V15 Q8 18 5 15',
+  wind: 'M1 5H10 A2 2 0 1 0 8 3 M0 9H14 A2 2 0 1 0 12 7 M3 13H10 A2 2 0 1 1 8 15',
+};
+
+/** 14 px outline glyph used by the current-conditions glance row. */
+function weatherGlyph(kind) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 16 16');
+  svg.setAttribute('width', '14');
+  svg.setAttribute('height', '14');
+  svg.style.flex = '0 0 auto';
+  svg.style.marginRight = '5px';
+  const path = document.createElementNS(ns, 'path');
+  path.setAttribute('d', WEATHER_GLYPHS[kind]);
+  path.setAttribute('fill', 'none');
+  path.setAttribute('stroke', 'var(--text-secondary)');
+  path.setAttribute('stroke-width', '1.4');
+  path.setAttribute('stroke-linejoin', 'round');
+  path.setAttribute('stroke-linecap', 'round');
+  svg.appendChild(path);
+  return svg;
+}
+
+function weatherStat(kind, label, value) {
+  const node = stat(label, value, null);
+  node.firstChild.insertBefore(weatherGlyph(kind), node.firstChild.firstChild);
+  return node;
+}
+
 function weatherWidget(state) {
   const card = h('div', 'widget-card');
   const columns = h('div', 'columns');
   card.appendChild(columns);
+  preloadWeatherAssets();
 
   const fmtTemp = (value, s, decimals = false) => weatherTemp(value, s.useFahrenheit, decimals);
 
@@ -1034,7 +1207,7 @@ function weatherWidget(state) {
       locationName: 'New York',
       showHourly: true,
       showDaily: true,
-      dailyDays: 4,
+      forecastDays: 7,
       useFahrenheit: false,
       refreshMinutes: 30,
     });
@@ -1042,8 +1215,22 @@ function weatherWidget(state) {
     columns.replaceChildren();
 
     const current = weather?.ok ? weather.current : null;
+    const now = new Date();
+    const dustyHours = new Set();
+    const dustyDays = new Set();
+    const dustTimes = weather?.ok ? weather.air?.hourly?.time || [] : [];
+    const dustValues = weather?.ok ? weather.air?.hourly?.dust || [] : [];
+    for (let j = 0; j < dustTimes.length; j += 1) {
+      const value = dustValues[j];
+      if (value != null && value >= 50 && String(dustTimes[j]).length >= 10) {
+        dustyHours.add(dustTimes[j]);
+        dustyDays.add(String(dustTimes[j]).slice(0, 10));
+      }
+    }
+    const dustNow = weather?.ok && weather.air?.dust != null && weather.air.dust >= 50;
+
+    let symbol = weatherSymbol(null);
     let condition = 'Loading…';
-    let iconEmoji = '☁';
     let updated = '';
     if (weather && !weather.ok) {
       condition = weather.reason === 'city-not-found' ? 'City not found' : 'Offline';
@@ -1051,36 +1238,32 @@ function weatherWidget(state) {
         ? `Could not find "${weather.city || s.locationName}" — check the spelling in Settings`
         : 'Offline — retrying';
     } else if (weather?.ok) {
-      const [label, emoji] = weatherCode(current?.code, current?.isDay === false);
-      condition = label;
-      iconEmoji = emoji;
+      symbol = createWeatherSymbol(current?.code, current?.isDay === false, now).withAtmosphere(current?.windSpeed, dustNow);
+      condition = symbol.label;
       updated = updatedLabel(weather.updated);
       if (weather.stale) updated += ' · stale';
     }
 
     if (current) {
-      const now = h('div');
+      const nowWrap = h('div');
       const top = h('div', 'weather-now-grid');
       top.appendChild(h('div', 'weather-temp', fmtTemp(current.temperature, s, true)));
-      top.appendChild(h('div', 'weather-icon', iconEmoji));
-      now.appendChild(top);
+      top.appendChild(weatherIconElement(symbol, 56));
+      nowWrap.appendChild(top);
 
       const locRow = h('div', 'weather-loc-row');
       locRow.appendChild(h('div', 'weather-loc', titleCase(s.locationName)));
       locRow.appendChild(h('div', 'weather-cond', condition));
-      now.appendChild(locRow);
+      nowWrap.appendChild(locRow);
 
       const glance = h('div', 'weather-glance');
+      glance.appendChild(weatherStat('humidity', 'Humidity', current.humidity != null ? percent(current.humidity) : '—'));
       const hourPrecip = Array.isArray(weather.hourly?.precipitation) ? weather.hourly.precipitation[0] : null;
-      glance.appendChild(stat('Humidity', current.humidity != null ? percent(current.humidity) : '—', null));
-      glance.firstChild.firstChild.insertBefore(h('span', null, '💧'), glance.firstChild.firstChild.firstChild);
-      const rain = stat('Rain chance', hourPrecip != null ? percent(hourPrecip) : '—', null);
-      rain.firstChild.insertBefore(h('span', null, '☔'), rain.firstChild.firstChild);
-      glance.appendChild(rain);
-      const wind = stat('Wind', current.windSpeed != null ? `${Math.round(current.windSpeed)} km/h` : '—', null);
-      wind.firstChild.insertBefore(h('span', null, '🌬'), wind.firstChild.firstChild);
-      glance.appendChild(wind);
-      now.appendChild(glance);
+      glance.appendChild(weatherStat('rain', 'Rain chance', hourPrecip != null ? percent(hourPrecip) : '—'));
+      glance.appendChild(
+        weatherStat('wind', 'Wind', current.windSpeed != null ? `${Math.round(current.windSpeed)} km/h` : '—'),
+      );
+      nowWrap.appendChild(glance);
 
       const air = h('div', 'weather-air');
       air.appendChild(h('div', 'row-label', 'Air quality'));
@@ -1091,7 +1274,7 @@ function weatherWidget(state) {
       airValue.style.color = 'var(--text-primary)';
       airValue.textContent = weather.air?.aqi != null ? `${Math.round(weather.air.aqi)} · ${aqiLabel(weather.air.aqi)}` : '—';
       air.appendChild(airValue);
-      now.appendChild(air);
+      nowWrap.appendChild(air);
 
       const dew = Array.isArray(weather.hourly?.dewPoint) ? weather.hourly.dewPoint[0] : null;
       const vis = Array.isArray(weather.hourly?.visibility) ? weather.hourly.visibility[0] : null;
@@ -1099,7 +1282,9 @@ function weatherWidget(state) {
       const details = h('div', 'weather-detail-grid');
       const colA = h('div');
       colA.appendChild(richRow('Dew point', dew != null ? fmtTemp(dew, s, true) : '—'));
-      colA.appendChild(richRow('Visibility', vis != null ? (vis >= 1000 ? `${Math.round(vis / 1000)} km` : `${Math.round(vis)} m`) : '—'));
+      colA.appendChild(
+        richRow('Visibility', vis != null ? (vis >= 1000 ? `${Math.round(vis / 1000)} km` : `${Math.round(vis)} m`) : '—'),
+      );
       const colB = h('div');
       const feels = richRow('Feels like', current.apparent != null ? fmtTemp(current.apparent, s, true) : '—');
       feels.classList.add('right');
@@ -1109,23 +1294,24 @@ function weatherWidget(state) {
       colB.appendChild(uvRow);
       details.appendChild(colA);
       details.appendChild(colB);
-      now.appendChild(details);
-      columns.appendChild(section({ children: [now] }));
+      nowWrap.appendChild(details);
+      if (updated) nowWrap.appendChild(h('div', 'weather-updated', updated));
+      columns.appendChild(section({ children: [nowWrap] }));
     } else {
-      const now = h('div');
+      const nowWrap = h('div');
       const top = h('div', 'weather-now-grid');
       top.appendChild(h('div', 'weather-temp', '—'));
-      top.appendChild(h('div', 'weather-icon', '☁'));
-      now.appendChild(top);
+      top.appendChild(weatherIconElement(weatherSymbol(null), 56));
+      nowWrap.appendChild(top);
       const locRow = h('div', 'weather-loc-row');
       locRow.appendChild(h('div', 'weather-loc', titleCase(s.locationName)));
       locRow.appendChild(h('div', 'weather-cond', condition));
-      now.appendChild(locRow);
+      nowWrap.appendChild(locRow);
       if (updated) {
         const note = h('div', 'weather-summary', updated);
-        now.appendChild(note);
+        nowWrap.appendChild(note);
       }
-      columns.appendChild(section({ children: [now] }));
+      columns.appendChild(section({ children: [nowWrap] }));
     }
 
     if (s.showHourly && weather?.ok && Array.isArray(weather.hourly?.time) && weather.hourly.time.length) {
@@ -1134,14 +1320,19 @@ function weatherWidget(state) {
       const temps = weather.hourly.temperature || [];
       const codes = weather.hourly.code || [];
       const precips = weather.hourly.precipitation || [];
+      const winds = weather.hourly.wind || [];
+      const isDay = weather.hourly.isDay || [];
       let count = 0;
       for (let i = 0; i < times.length && i < temps.length && count < 6; i += 1) {
         if (temps[i] == null) continue;
-        const [, hourIcon] = weatherCode(codes[i], false);
+        const hourSymbol = createWeatherSymbol(codes[i], isDay[i] === 0, new Date(now.getTime() + i * 3600000))
+          .withAtmosphere(winds[i], dustyHours.has(times[i]));
         const item = h('div', 'weather-hour');
         item.appendChild(h('div', 'label', shortHourLabel(times[i])));
         item.appendChild(h('div', 'precip', precips[i] != null ? percent(precips[i]) : ''));
-        item.appendChild(h('div', 'icon', hourIcon));
+        const iconWrap = h('div', 'icon');
+        iconWrap.appendChild(weatherIconElement(hourSymbol, 21));
+        item.appendChild(iconWrap);
         item.appendChild(h('div', 'temp', fmtTemp(temps[i], s, false)));
         strip.appendChild(item);
         count += 1;
@@ -1155,54 +1346,50 @@ function weatherWidget(state) {
       const highs = weather.daily.high || [];
       const lows = weather.daily.low || [];
       const codes = weather.daily.code || [];
+      const winds = weather.daily.windMax || [];
+      const days = clamp(s.forecastDays, 1, 7);
       let count = 0;
-      for (let i = 1; i < times.length && count < clamp(s.dailyDays, 1, 6); i += 1) {
-        const [, dayIcon] = weatherCode(codes[i], false);
+      for (let i = 0; i < times.length && count < days; i += 1) {
+        const daySymbol = weatherSymbol(codes[i]).withAtmosphere(winds[i], dustyDays.has(String(times[i]).slice(0, 10)));
         const item = h('div', 'weather-day');
         item.appendChild(h('div', 'day', shortDayLabel(times[i])));
-        item.appendChild(h('div', 'icon', dayIcon));
+        const iconWrap = h('div', 'icon');
+        iconWrap.appendChild(weatherIconElement(daySymbol, 25));
+        item.appendChild(iconWrap);
+        const rangeWrap = h('div', 'range-wrap');
         const range = h('div', 'range');
         range.appendChild(h('b', null, highs[i] != null ? fmtTemp(highs[i], s, false) : '—'));
         range.appendChild(document.createTextNode(` ${lows[i] != null ? fmtTemp(lows[i], s, false) : '—'}`));
-        item.appendChild(range);
+        rangeWrap.appendChild(range);
+        item.appendChild(rangeWrap);
         strip.appendChild(item);
         count += 1;
       }
       if (count) columns.appendChild(section({ children: [strip] }));
+      requestAnimationFrame(fitDailyRanges);
     }
+  };
 
-    if (weather?.ok && weather.daily?.time?.length) {
-      const daily = weather.daily;
-      const today = h('div');
-      const head = h('div', 'weather-today-head');
-      const left = h('div', 'weather-today-left');
-      const [, todayIcon] = weatherCode(daily.code?.[0] ?? current?.code, false);
-      left.appendChild(h('div', 'weather-today-icon', todayIcon));
-      left.appendChild(h('div', 'weather-today-name', 'Today'));
-      const rain = daily.precipitation?.[0];
-      if (rain != null) left.appendChild(h('div', 'weather-today-precip', percent(rain)));
-      head.appendChild(left);
-      const low = daily.low?.[0];
-      const high = daily.high?.[0];
-      head.appendChild(h('div', 'row-value', low != null && high != null ? `${fmtTemp(low, s, false)}  ${fmtTemp(high, s, false)}` : ''));
-      today.appendChild(head);
-      const summary = rain != null && rain >= 50
-        ? `${condition}. Rain likely today.`
-        : rain != null && rain >= 20
-          ? `${condition}. Possible rain later.`
-          : `${condition}.`;
-      today.appendChild(h('div', 'weather-summary', summary));
-      if (updated) today.appendChild(h('div', 'weather-updated', updated));
-      columns.appendChild(section({ children: [today] }));
+  // Shrinks an overly wide high/low pair to its cell (upstream Viewbox DownOnly).
+  const fitDailyRanges = () => {
+    for (const wrap of columns.querySelectorAll('.weather-day .range-wrap')) {
+      const range = wrap.firstElementChild;
+      const cell = wrap.parentElement;
+      if (!range || !cell) continue;
+      range.style.transform = '';
+      const available = cell.clientWidth - 2;
+      const natural = range.scrollWidth;
+      if (available > 0 && natural > available + 0.5) {
+        const scale = Math.max(0.55, available / natural);
+        range.style.transform = `scale(${scale})`;
+      }
     }
   };
 
   const richRow = (label, value) => {
-    const node = h('div', 'row-label');
-    node.append(`${label} `);
-    const strong = h('b', null, value);
-    strong.style.color = 'var(--text-primary)';
-    node.appendChild(strong);
+    const node = h('div', 'weather-detail-row');
+    node.appendChild(h('span', 'weather-detail-label', label));
+    node.appendChild(h('b', null, value));
     return node;
   };
 
@@ -1301,6 +1488,7 @@ const FACTORIES = {
   network: networkWidget,
   drive: driveWidget,
   sensors: sensorsWidget,
+  power: powerWidget,
   clock: clockWidget,
   timezone: timezoneWidget,
   weather: weatherWidget,

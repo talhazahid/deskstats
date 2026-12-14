@@ -68,6 +68,18 @@ function registerIpc(controller) {
     // ---- shared dialogs ---------------------------------------------------
     'layout:save-as': (payload) => controller.saveCurrentAs(payload?.name),
     'city:search': (payload) => controller.searchCities(payload?.query),
+    'clock:catalog': () => controller.clockCatalog(),
+    'sensors:open-selection': (payload) =>
+      new Promise((resolve) => {
+        const win = controller.dialogs.sensorSelection(payload?.instanceId);
+        if (!win) {
+          resolve({ ok: false });
+          return;
+        }
+        win.once('closed', () => resolve({ ok: true }));
+      }),
+    'sensor-selection:data': (payload) => controller.sensorSelectionData(payload?.instanceId),
+    'sensor-selection:save': (payload) => controller.saveSensorSelection(payload?.instanceId, payload),
     'about:data': () => controller.aboutData(),
     'dialog:theme': () => controller.dialogTheme(),
     'dialog:close': (_payload, event) => controller.dialogs.closeForWebContents(event.sender),
