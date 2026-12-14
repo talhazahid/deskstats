@@ -37,7 +37,7 @@ internal static class ClockChecks
         var add = (Button)bar.Children[0];
         var entries = (List<string>)pickerType.GetProperty("Entries")!.GetValue(picker)!;
         foreach (var name in new[] { "Lahore", "Pakistan", "London", "Tokyo", "Sydney", "Dubai", "New York", "Paris", "Berlin",
-            "Toronto", "Delhi", "Chicago", "Manila", "Seattle", "Singapore", "Rome", "Madrid", "Bangkok", "Dublin" })
+            "Malaysia", "Amsterdam", "Chicago", "Manila", "Seattle", "Singapore", "Rome", "Madrid", "Bangkok", "Dublin" })
         {
             input.Text = name;
             if (!add.IsEnabled) throw new Exception("No result for " + name);
@@ -45,6 +45,20 @@ internal static class ClockChecks
             Console.WriteLine(entries.Last());
         }
         if (entries.Count != 20 || input.IsEnabled || !entries[1].Contains("|Lahore|")) return 4;
+        if (TimezoneSettings.Label(entries[10]) != "Malaysia" ||
+            TimezoneSettings.Label(entries[11]) != "Amsterdam, Netherlands") return 5;
+        var rows = (StackPanel)((ScrollViewer)panel.Children[4]).Content;
+        var toggle = (CheckBox)((DockPanel)rows.Children[11]).Children[1];
+        toggle.IsChecked = false;
+        toggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        if (TimezoneSettings.Label(entries[11]) != "Amsterdam") return 6;
+        settings.TimeZoneIds = entries;
+        settings.ShowTitle = false;
+        vm.NotifySettingsChanged();
+        view.UpdateLayout();
+        var header = (TextBlock)((Grid)((Border)view.Content).Child).Children[0];
+        if (header.Visibility != Visibility.Collapsed || vm.Zones[10].Label != "Malaysia" ||
+            vm.Zones[11].Label != "Amsterdam") return 7;
         Console.WriteLine("Clock checks passed");
         return 0;
     }
