@@ -75,7 +75,12 @@ function relayout() {
 
 function applyState(data) {
   if (!widget || !data) return;
-  large = Boolean(data.large);
+  const nextLarge = Boolean(data.large);
+  if (nextLarge !== large) {
+    large = nextLarge;
+    lastHeight = 0;
+    lastWidth = 0;
+  }
   if (data.appearance) {
     setVars(data.appearance.vars);
     setTheme(data.appearance.theme);

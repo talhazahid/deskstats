@@ -222,7 +222,7 @@ class FloatingWindows {
     const entry = this.windows.get(instanceId);
     if (!entry || entry.destroyed || this.resize?.instanceId === instanceId) return;
     const work = this.controller.workAreaForItem(entry.item);
-    const zoom = entry.win.webContents.getZoomFactor() || 1;
+    const zoom = entry.zoom || entry.win.webContents.getZoomFactor() || 1;
     // Floating widgets always grow to their full content height (upstream
     // 1.0.29 removed the screen-height cap and the internal scroll viewport).
     void work;

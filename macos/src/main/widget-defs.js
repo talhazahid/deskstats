@@ -242,7 +242,7 @@ const WIDGETS = [
       resolvedLocation: 'New York',
       latitude: 40.7128,
       longitude: -74.006,
-      showHourly: true,
+      showHourly: false,
       showDaily: true,
       forecastDays: 7,
       useFahrenheit: false,

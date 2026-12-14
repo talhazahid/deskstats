@@ -453,7 +453,7 @@ class Controller {
   entrySize(entry) {
     const b = entry.win.getBounds();
     const zoom = entry.zoom || 1;
-    return { bounds: b, size: { width: b.width / zoom, height: b.height / zoom }, zoom };
+    return { bounds: b, size: { width: b.width, height: b.height }, zoom };
   }
 
   applyWidgetSpacing() {
@@ -1074,19 +1074,32 @@ class Controller {
     const next = Boolean(large);
     if (Boolean(item.placement.largeSize) === next) return;
     const scale = 1.35;
+    const baseWidth = 320;
+    const entry = !item.placement.docked ? this.floating.get(instanceId) : null;
+    const prevZoom = entry?.zoom || (item.placement.largeSize ? scale : 1);
+    const nextZoom = next ? scale : 1;
+    const ratio = nextZoom / prevZoom;
     item.placement.largeSize = next;
     if (!item.placement.docked) {
-      const entry = this.floating.get(instanceId);
       const current = entry ? entry.win.getBounds() : null;
-      const width = Math.round((current?.width || item.placement.width || 320) * (next ? scale : 1 / scale));
+      const width = Math.round(baseWidth * nextZoom);
+      const height = Math.max(60, Math.round((current?.height || item.placement.height || 200) * ratio));
       item.placement.width = width;
+      item.placement.height = height;
       if (entry) {
+        entry.fitScale = 1;
+        this.floating.applyItem(item);
         const b = entry.win.getBounds();
         entry.restoring = true;
-        entry.win.setBounds({ x: b.x, y: b.y, width, height: b.height }, false);
+        entry.suppressMoved = true;
+        entry.win.setBounds({ x: b.x, y: b.y, width, height }, false);
+        entry.suppressMoved = false;
         entry.restoring = false;
-        this.floating.applyItem(item);
+        entry.lastWidth = width;
+        entry.lastHeight = height;
       }
+      if (item.placement.manuallyPositioned && !this.adjustingSpacing) this.droppedWidgets.add(instanceId);
+      if (!this.adjustingSpacing) this.queueWidgetSpacing();
     }
     this.sidebar.refresh();
     this.pushItemState(item);

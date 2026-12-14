@@ -55,7 +55,7 @@ Build a fresh Apple Silicon bundle and zip:
 ```sh
 npm run pack
 # → dist/DeskStats-darwin-arm64/DeskStats.app
-# → dist/DeskStats-1.0.43-arm64.zip
+# → dist/DeskStats-1.0.44-arm64.zip
 ```
 
 ## What is included

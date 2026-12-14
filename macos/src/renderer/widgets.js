@@ -1168,15 +1168,14 @@ const WEATHER_GLYPHS = {
   wind: 'M1 5H10 A2 2 0 1 0 8 3 M0 9H14 A2 2 0 1 0 12 7 M3 13H10 A2 2 0 1 1 8 15',
 };
 
-/** 14 px outline glyph used by the current-conditions glance row. */
+/** 13 px outline glyph used by the current-conditions glance row. */
 function weatherGlyph(kind) {
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
   svg.setAttribute('viewBox', '0 0 16 16');
-  svg.setAttribute('width', '14');
-  svg.setAttribute('height', '14');
-  svg.style.flex = '0 0 auto';
-  svg.style.marginRight = '5px';
+  svg.setAttribute('width', '13');
+  svg.setAttribute('height', '13');
+  svg.classList.add('weather-glyph');
   const path = document.createElementNS(ns, 'path');
   path.setAttribute('d', WEATHER_GLYPHS[kind]);
   path.setAttribute('fill', 'none');
@@ -1189,9 +1188,22 @@ function weatherGlyph(kind) {
 }
 
 function weatherStat(kind, label, value) {
-  const node = stat(label, value, null);
-  node.firstChild.insertBefore(weatherGlyph(kind), node.firstChild.firstChild);
-  return node;
+  const wrap = h('div', 'weather-glance-item');
+  const top = h('div', 'stat-row');
+  top.appendChild(weatherGlyph(kind));
+  top.appendChild(h('span', null, value));
+  wrap.appendChild(top);
+  wrap.appendChild(h('div', 'stat-label', label));
+  return wrap;
+}
+
+function aqiDotColor(aqi) {
+  const value = Number(aqi);
+  if (!Number.isFinite(value)) return null;
+  if (value <= 50) return 'var(--success)';
+  if (value <= 100) return 'var(--warning)';
+  if (value <= 150) return '#ff9f0a';
+  return 'var(--danger)';
 }
 
 function weatherWidget(state) {
@@ -1205,7 +1217,7 @@ function weatherWidget(state) {
   const render = () => {
     const s = settingsOf(state, {
       locationName: 'New York',
-      showHourly: true,
+      showHourly: false,
       showDaily: true,
       forecastDays: 7,
       useFahrenheit: false,
@@ -1245,16 +1257,19 @@ function weatherWidget(state) {
     }
 
     if (current) {
-      const nowWrap = h('div');
-      const top = h('div', 'weather-now-grid');
-      top.appendChild(h('div', 'weather-temp', fmtTemp(current.temperature, s, true)));
-      top.appendChild(weatherIconElement(symbol, 56));
-      nowWrap.appendChild(top);
+      const nowWrap = h('div', 'weather-now');
 
-      const locRow = h('div', 'weather-loc-row');
-      locRow.appendChild(h('div', 'weather-loc', titleCase(s.locationName)));
-      locRow.appendChild(h('div', 'weather-cond', condition));
-      nowWrap.appendChild(locRow);
+      const hero = h('div', 'weather-now-grid');
+      const heroLeft = h('div', 'weather-hero-left');
+      heroLeft.appendChild(h('div', 'weather-loc', titleCase(s.locationName)));
+      heroLeft.appendChild(h('div', 'weather-temp', fmtTemp(current.temperature, s, true)));
+      hero.appendChild(heroLeft);
+
+      const heroRight = h('div', 'weather-hero-right');
+      heroRight.appendChild(weatherIconElement(symbol, 52));
+      heroRight.appendChild(h('div', 'weather-cond', condition));
+      hero.appendChild(heroRight);
+      nowWrap.appendChild(hero);
 
       const glance = h('div', 'weather-glance');
       glance.appendChild(weatherStat('humidity', 'Humidity', current.humidity != null ? percent(current.humidity) : '—'));
@@ -1266,13 +1281,18 @@ function weatherWidget(state) {
       nowWrap.appendChild(glance);
 
       const air = h('div', 'weather-air');
-      air.appendChild(h('div', 'row-label', 'Air quality'));
-      const airValue = h('div', 'row-label');
-      airValue.style.textAlign = 'right';
-      airValue.style.justifyContent = 'flex-end';
-      airValue.style.fontWeight = '600';
-      airValue.style.color = 'var(--text-primary)';
-      airValue.textContent = weather.air?.aqi != null ? `${Math.round(weather.air.aqi)} · ${aqiLabel(weather.air.aqi)}` : '—';
+      air.appendChild(h('span', 'weather-detail-label', 'Air quality'));
+      const airValue = h('span', 'weather-air-value');
+      const aqi = weather.air?.aqi;
+      const dotColor = aqiDotColor(aqi);
+      if (dotColor) {
+        const dot = h('span', 'weather-aqi-dot');
+        dot.style.background = dotColor;
+        airValue.appendChild(dot);
+      }
+      airValue.appendChild(
+        document.createTextNode(aqi != null ? `${Math.round(aqi)} · ${aqiLabel(aqi)}` : '—'),
+      );
       air.appendChild(airValue);
       nowWrap.appendChild(air);
 
@@ -1280,38 +1300,37 @@ function weatherWidget(state) {
       const vis = Array.isArray(weather.hourly?.visibility) ? weather.hourly.visibility[0] : null;
       const uv = Array.isArray(weather.hourly?.uv) ? weather.hourly.uv[0] : null;
       const details = h('div', 'weather-detail-grid');
-      const colA = h('div');
+      const colA = h('div', 'weather-detail-col');
+      colA.appendChild(richRow('Feels like', current.apparent != null ? fmtTemp(current.apparent, s, true) : '—'));
       colA.appendChild(richRow('Dew point', dew != null ? fmtTemp(dew, s, true) : '—'));
-      colA.appendChild(
+      const colB = h('div', 'weather-detail-col');
+      colB.appendChild(
         richRow('Visibility', vis != null ? (vis >= 1000 ? `${Math.round(vis / 1000)} km` : `${Math.round(vis)} m`) : '—'),
       );
-      const colB = h('div');
-      const feels = richRow('Feels like', current.apparent != null ? fmtTemp(current.apparent, s, true) : '—');
-      feels.classList.add('right');
-      colB.appendChild(feels);
-      const uvRow = richRow('UV index', uv != null ? String(Math.round(uv)) : '—');
-      uvRow.classList.add('right');
-      colB.appendChild(uvRow);
+      colB.appendChild(richRow('UV index', uv != null ? String(Math.round(uv)) : '—'));
       details.appendChild(colA);
       details.appendChild(colB);
       nowWrap.appendChild(details);
+
       if (updated) nowWrap.appendChild(h('div', 'weather-updated', updated));
-      columns.appendChild(section({ children: [nowWrap] }));
+      columns.appendChild(section({ className: 'weather-section', children: [nowWrap] }));
     } else {
-      const nowWrap = h('div');
-      const top = h('div', 'weather-now-grid');
-      top.appendChild(h('div', 'weather-temp', '—'));
-      top.appendChild(weatherIconElement(weatherSymbol(null), 56));
-      nowWrap.appendChild(top);
-      const locRow = h('div', 'weather-loc-row');
-      locRow.appendChild(h('div', 'weather-loc', titleCase(s.locationName)));
-      locRow.appendChild(h('div', 'weather-cond', condition));
-      nowWrap.appendChild(locRow);
+      const nowWrap = h('div', 'weather-now');
+      const hero = h('div', 'weather-now-grid');
+      const heroLeft = h('div', 'weather-hero-left');
+      heroLeft.appendChild(h('div', 'weather-loc', titleCase(s.locationName)));
+      heroLeft.appendChild(h('div', 'weather-temp', '—'));
+      hero.appendChild(heroLeft);
+      const heroRight = h('div', 'weather-hero-right');
+      heroRight.appendChild(weatherIconElement(weatherSymbol(null), 52));
+      heroRight.appendChild(h('div', 'weather-cond', condition));
+      hero.appendChild(heroRight);
+      nowWrap.appendChild(hero);
       if (updated) {
         const note = h('div', 'weather-summary', updated);
         nowWrap.appendChild(note);
       }
-      columns.appendChild(section({ children: [nowWrap] }));
+      columns.appendChild(section({ className: 'weather-section', children: [nowWrap] }));
     }
 
     if (s.showHourly && weather?.ok && Array.isArray(weather.hourly?.time) && weather.hourly.time.length) {
@@ -1327,17 +1346,18 @@ function weatherWidget(state) {
         if (temps[i] == null) continue;
         const hourSymbol = createWeatherSymbol(codes[i], isDay[i] === 0, new Date(now.getTime() + i * 3600000))
           .withAtmosphere(winds[i], dustyHours.has(times[i]));
-        const item = h('div', 'weather-hour');
-        item.appendChild(h('div', 'label', shortHourLabel(times[i])));
-        item.appendChild(h('div', 'precip', precips[i] != null ? percent(precips[i]) : ''));
+        const item = h('div', count === 0 ? 'weather-hour is-now' : 'weather-hour');
+        item.appendChild(h('div', 'label', count === 0 ? 'Now' : shortHourLabel(times[i])));
         const iconWrap = h('div', 'icon');
-        iconWrap.appendChild(weatherIconElement(hourSymbol, 21));
+        iconWrap.appendChild(weatherIconElement(hourSymbol, 22));
         item.appendChild(iconWrap);
         item.appendChild(h('div', 'temp', fmtTemp(temps[i], s, false)));
+        const precipVal = precips[i] != null && precips[i] > 0 ? percent(precips[i]) : '';
+        item.appendChild(h('div', 'precip', precipVal));
         strip.appendChild(item);
         count += 1;
       }
-      columns.appendChild(section({ children: [strip] }));
+      if (count) columns.appendChild(section({ className: 'weather-forecast-section', children: [strip] }));
     }
 
     if (s.showDaily && weather?.ok && Array.isArray(weather.daily?.time)) {
@@ -1351,38 +1371,19 @@ function weatherWidget(state) {
       let count = 0;
       for (let i = 0; i < times.length && count < days; i += 1) {
         const daySymbol = weatherSymbol(codes[i]).withAtmosphere(winds[i], dustyDays.has(String(times[i]).slice(0, 10)));
-        const item = h('div', 'weather-day');
+        const item = h('div', count === 0 ? 'weather-day is-today' : 'weather-day');
         item.appendChild(h('div', 'day', shortDayLabel(times[i])));
         const iconWrap = h('div', 'icon');
-        iconWrap.appendChild(weatherIconElement(daySymbol, 25));
+        iconWrap.appendChild(weatherIconElement(daySymbol, 24));
         item.appendChild(iconWrap);
-        const rangeWrap = h('div', 'range-wrap');
-        const range = h('div', 'range');
-        range.appendChild(h('b', null, highs[i] != null ? fmtTemp(highs[i], s, false) : '—'));
-        range.appendChild(document.createTextNode(` ${lows[i] != null ? fmtTemp(lows[i], s, false) : '—'}`));
-        rangeWrap.appendChild(range);
-        item.appendChild(rangeWrap);
+        const temps = h('div', 'weather-day-temps');
+        temps.appendChild(h('span', 'high', highs[i] != null ? fmtTemp(highs[i], s, false) : '—'));
+        temps.appendChild(h('span', 'low', lows[i] != null ? fmtTemp(lows[i], s, false) : '—'));
+        item.appendChild(temps);
         strip.appendChild(item);
         count += 1;
       }
-      if (count) columns.appendChild(section({ children: [strip] }));
-      requestAnimationFrame(fitDailyRanges);
-    }
-  };
-
-  // Shrinks an overly wide high/low pair to its cell (upstream Viewbox DownOnly).
-  const fitDailyRanges = () => {
-    for (const wrap of columns.querySelectorAll('.weather-day .range-wrap')) {
-      const range = wrap.firstElementChild;
-      const cell = wrap.parentElement;
-      if (!range || !cell) continue;
-      range.style.transform = '';
-      const available = cell.clientWidth - 2;
-      const natural = range.scrollWidth;
-      if (available > 0 && natural > available + 0.5) {
-        const scale = Math.max(0.55, available / natural);
-        range.style.transform = `scale(${scale})`;
-      }
+      if (count) columns.appendChild(section({ className: 'weather-forecast-section', children: [strip] }));
     }
   };
 
