@@ -233,3 +233,15 @@ h2 {letter-spacing:-.05em;font-weight:680;text-wrap:balance}
 #windows-note strong {display:block;font-size:16px;margin-bottom:4px}
 #windows-note strong::before {content:"ⓘ";color:var(--accent);margin-right:7px}
 #windows-note a {display:block;width:fit-content;font-weight:600;margin-top:5px;text-decoration:underline;text-underline-offset:3px}
+
+.world-preview {
+  grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;
+  align-items:center;gap:36px;padding:44px 8%;
+  background:radial-gradient(ellipse at 80% 45%,var(--wash),transparent 62%),var(--surface);
+}
+.world-preview h3 {margin-top:16px;font-size:clamp(26px,3vw,38px);letter-spacing:-.045em}
+.world-preview p {max-width:410px;font-size:16px}
+.world-preview img {width:100%;max-width:340px;justify-self:center;filter:drop-shadow(0 15px 20px var(--shadow))}
+@media(max-width:720px) {
+  .world-preview {grid-template-columns:1fr;gap:24px;padding:28px}
+}

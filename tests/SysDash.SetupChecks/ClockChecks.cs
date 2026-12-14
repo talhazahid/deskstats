@@ -36,6 +36,15 @@ internal static class ClockChecks
         var input = (TextBox)bar.Children[1];
         var add = (Button)bar.Children[0];
         var entries = (List<string>)pickerType.GetProperty("Entries")!.GetValue(picker)!;
+        var dropdown = (Border)panel.Children[2];
+        input.Text = "India";
+        if (dropdown.Visibility != Visibility.Visible) return 8;
+        var results = (StackPanel)((ScrollViewer)((StackPanel)dropdown.Child).Children[1]).Content;
+        var first = (Button)results.Children[0];
+        if (TimezoneSettings.Label((string)first.Tag) != "India") return 9;
+        first.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        if (dropdown.Visibility != Visibility.Collapsed || !add.IsEnabled) return 10;
+        input.Clear();
         foreach (var name in new[] { "Lahore", "Pakistan", "London", "Tokyo", "Sydney", "Dubai", "New York", "Paris", "Berlin",
             "Malaysia", "Amsterdam", "Chicago", "Manila", "Seattle", "Singapore", "Rome", "Madrid", "Bangkok", "Dublin" })
         {

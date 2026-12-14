@@ -20,7 +20,12 @@ internal sealed class ClockPicker : UserControl
     private readonly TextBlock _count = new() { Margin = new Thickness(0,10,0,4) };
     private readonly ScrollViewer _scroll = new() { MaxHeight = 190, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
     private string? _selected;
-    private string? _first;
+    private readonly Border _dropdown = new()
+    {
+        CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1),
+        Padding = new Thickness(5), Margin = new Thickness(0,6,0,0)
+    };
+    private int _active = -1;
     public List<string> Entries { get; }
 
     private static string[] LoadCities()
@@ -49,7 +54,16 @@ internal sealed class ClockPicker : UserControl
         bar.Children.Add(_search);
         panel.Children.Add(bar);
         _results.Content = _suggestions;
-        panel.Children.Add(_results);
+        _add.SetResourceReference(StyleProperty, "PrimaryActionButton");
+        _dropdown.SetResourceReference(Border.BackgroundProperty, "PanelBackgroundBrush");
+        _dropdown.SetResourceReference(Border.BorderBrushProperty, "PanelBorderBrush");
+        var heading = new TextBlock { Text = "SEARCH RESULTS", FontSize = 10.5, FontWeight = FontWeights.SemiBold,
+            Margin = new Thickness(9,4,0,6) };
+        heading.SetResourceReference(ForegroundProperty, "TextSecondaryBrush");
+        _dropdown.Child = new StackPanel { Children = { heading, _results } };
+        panel.Children.Add(_dropdown);
+        _count.FontWeight = FontWeights.SemiBold;
+        _count.Margin = new Thickness(0,16,0,5);
         panel.Children.Add(_count);
         _scroll.Content = _rows;
         panel.Children.Add(_scroll);
@@ -57,8 +71,16 @@ internal sealed class ClockPicker : UserControl
         _search.PreviewKeyDown += (_, e) =>
         {
             if (e.Key == Key.Enter) { e.Handled = true; Add(); }
-            if (e.Key == Key.Down && _suggestions.Children.Count > 0)
-                e.Handled = _suggestions.Children[0].Focus();
+            if (e.Key == Key.Escape && _dropdown.IsVisible)
+            {
+                _search.Clear();
+                e.Handled = true;
+            }
+            if (e.Key is Key.Down or Key.Up && _active >= 0)
+            {
+                SelectResult(Math.Clamp(_active + (e.Key == Key.Down ? 1 : -1), 0, _suggestions.Children.Count - 1));
+                e.Handled = true;
+            }
         };
         _add.Click += (_, _) => Add();
         Render();
@@ -85,14 +107,30 @@ internal sealed class ClockPicker : UserControl
         return 3;
     }
 
+    private void SelectResult(int index)
+    {
+        if (_active >= 0)
+            ((Button)_suggestions.Children[_active]).ClearValue(BackgroundProperty);
+        _active = index;
+        var result = (Button)_suggestions.Children[index];
+        result.SetResourceReference(BackgroundProperty, "AccentSoftBrush");
+        _selected = (string)result.Tag;
+        _add.IsEnabled = !AlreadyAdded(_selected);
+        if (index > 0 || result.IsLoaded) result.BringIntoView();
+    }
+
     private void Search()
     {
-        _first = _selected = null;
+        _active = -1;
+        _selected = null;
+        _dropdown.Visibility = Visibility.Collapsed;
+        _count.Text = $"Your clocks  ·  {Entries.Count} / {TimezoneSettings.Limit}";
         _add.IsEnabled = false;
         _suggestions.Children.Clear();
         _results.ScrollToTop();
         string query = _search.Text.Trim();
         if (query.Length == 0 || Entries.Count >= TimezoneSettings.Limit) return;
+        _dropdown.Visibility = Visibility.Visible;
         var comparison = StringComparison.OrdinalIgnoreCase;
         var results = Catalog.Value.Where(x => x.Contains(query, comparison))
             .OrderBy(x => Rank(x, query));
@@ -100,26 +138,28 @@ internal sealed class ClockPicker : UserControl
         {
             string id = item.Split('|')[0];
             if (!TimeZoneInfo.TryFindSystemTimeZoneById(id, out var zone)) continue;
-            _first ??= item;
+            bool added = AlreadyAdded(item);
             var country = item.Contains("||", StringComparison.Ordinal);
             var line = new DockPanel();
             var local = TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, zone);
-            var time = new TextBlock { Text = local.ToString("HH:mm"), FontWeight = FontWeights.SemiBold,
+            var time = new TextBlock { Text = added ? "Added" : local.ToString("HH:mm"), FontWeight = FontWeights.SemiBold,
                 VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8,0,0,0) };
             DockPanel.SetDock(time, Dock.Right);
             line.Children.Add(time);
             var label = new TextBlock { Text = country ? TimezoneSettings.Label(item) : PlaceName(item), FontWeight = FontWeights.SemiBold,
                 TextTrimming = TextTrimming.CharacterEllipsis };
             var kind = country ? "Country" : item.Contains('|') ? "City" : "Time zone";
-            var suffix = country && !MultipleZones.Value.Contains(label.Text) ? "" : "  ·  " + id.Split('/').Last().Replace('_',' ');
+            var suffix = !country || !MultipleZones.Value.Contains(label.Text) ? "" : "  ·  " + id.Split('/').Last().Replace('_',' ');
             var details = new TextBlock { Text = $"{kind}  ·  UTC{local:zzz}{suffix}",
                 FontSize = 11, Opacity = .75, TextTrimming = TextTrimming.CharacterEllipsis };
             line.Children.Add(new StackPanel { Children = { label, details } });
-            var choice = new Button { Content = line, ToolTip = PlaceName(item) + " · " + id };
+            var choice = new Button { Tag = item, Content = line, ToolTip = PlaceName(item) + " · " + id };
             choice.SetResourceReference(StyleProperty, "ClockSuggestion");
             choice.Click += (_, _) =>
             {
                 _search.Text = PlaceName(item);
+                _active = -1;
+                _dropdown.Visibility = Visibility.Collapsed;
                 _suggestions.Children.Clear();
                 _selected = item;
                 _add.IsEnabled = !AlreadyAdded(item);
@@ -131,13 +171,12 @@ internal sealed class ClockPicker : UserControl
         }
         if (_suggestions.Children.Count == 0)
             _suggestions.Children.Add(new TextBlock { Text = "No match. Try a nearby city or time zone." });
-        else _add.IsEnabled = true;
+        else SelectResult(0);
     }
 
     private void Add()
     {
         if (!_add.IsEnabled || Entries.Count >= TimezoneSettings.Limit) return;
-        _selected ??= _first;
         if (_selected == null) return;
         if (AlreadyAdded(_selected))
         {
@@ -154,7 +193,6 @@ internal sealed class ClockPicker : UserControl
     private void Render()
     {
         _rows.Children.Clear();
-        _count.Text = $"Locations  ·  {Entries.Count} / {TimezoneSettings.Limit}";
         _search.IsEnabled = Entries.Count < TimezoneSettings.Limit;
         Search();
         for (int index = 0; index < Entries.Count; index++)
@@ -168,11 +206,11 @@ internal sealed class ClockPicker : UserControl
             remove.Click += (_, _) => { Entries.RemoveAt(slot); Render(); };
             DockPanel.SetDock(remove, Dock.Right);
             row.Children.Add(remove);
-            var name = new TextBlock { Text = TimezoneSettings.Label(item), ToolTip = PlaceName(key),
+            var name = new TextBlock { Text = TimezoneSettings.Label(item), ToolTip = PlaceName(key), TextWrapping = TextWrapping.Wrap,
                 TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
             if (TimezoneSettings.Label(key) != TimezoneSettings.Label(key + TimezoneSettings.CityOnly))
             {
-                var toggle = new CheckBox { Content = "Country", IsChecked = key == item,
+                var toggle = new CheckBox { Content = "Show country", IsChecked = key == item,
                     VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6,0,10,0),
                     ToolTip = "Show country after city name" };
                 toggle.SetResourceReference(ForegroundProperty, "TextSecondaryBrush");
