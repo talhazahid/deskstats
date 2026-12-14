@@ -9,8 +9,8 @@
   </script>
   <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-KWT6LTMQ"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>DeskStats – Free CPU &amp; GPU Monitor Widgets for Windows and Mac</title>
-  <meta name="description" content="Monitor CPU and GPU temperatures, RAM, disk and network activity with free, open-source desktop widgets for Windows 10/11 and Apple Silicon Macs.">
+  <title>DeskStats – System Monitor, Weather &amp; World Clock Widgets</title>
+  <meta name="description" content="Monitor CPU and GPU usage, compare world clocks and check local weather on your desktop. Get a 7-day forecast and moon phases with DeskStats for Windows.">
   <link rel="canonical" href="https://talhazahid.github.io/deskstats/">
   <meta name="robots" content="index,follow,max-image-preview:large">
   <meta name="theme-color" content="#ffffff">
@@ -58,7 +58,7 @@
     })();
   </script>
   <link rel="stylesheet" href="style.css?v=20261024-mac2">
-  <link rel="stylesheet" href="home.css?v=20261214c">
+  <link rel="stylesheet" href="home.css?v=20261214d">
 
   <script type="application/ld+json">
   {
@@ -72,12 +72,12 @@
     "url": "https://talhazahid.github.io/deskstats/",
     "image": "https://talhazahid.github.io/deskstats/assets/og.jpg",
     "screenshot": "https://talhazahid.github.io/deskstats/assets/shot-widgets.jpg",
-    "featureList": ["CPU and GPU temperature monitoring", "RAM and process usage", "Network and disk activity", "Floating desktop widgets and sidebar"],
+    "featureList": ["CPU and GPU temperature monitoring", "RAM and process usage", "Network and disk activity", "Floating desktop widgets and sidebar", "World clock with up to 20 locations", "Windows weather widget with a 7-day forecast and moon phases"],
     "license": "https://www.gnu.org/licenses/gpl-3.0.html",
     "isAccessibleForFree": true,
     "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
     "downloadUrl": [
-      "https://talhazahid.github.io/deskstats/downloads/DeskStats-Setup-1.0.40.exe",
+      "https://talhazahid.github.io/deskstats/downloads/DeskStats-Setup-1.0.41.exe",
       "https://github.com/talhazahid/deskstats/releases/download/macos-v1.0.14/DeskStats-1.0.14-arm64.dmg"
     ],
     "author": { "@type": "Person", "name": "Talha Zahid", "url": "https://github.com/talhazahid", "sameAs": ["https://x.com/talhazahid56"] },
@@ -135,9 +135,9 @@
       <p class="lead">Live CPU, GPU, memory, temperature, network and disk readings, right on your desktop. Float widgets anywhere or dock them in a sidebar. No clutter, no account.</p>
 
       <div class="dl" id="hero-dl">
-        <a class="dl-btn" data-os="win" href="https://talhazahid.github.io/deskstats/downloads/DeskStats-Setup-1.0.40.exe">
+        <a class="dl-btn" data-os="win" href="https://talhazahid.github.io/deskstats/downloads/DeskStats-Setup-1.0.41.exe">
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5 10.5 4.4v7.1H3zm0 13 7.5 1.1v-7H3zm8.4 1.2L21 21v-8.4h-9.6zm0-15.4v7.2H21V3z"/></svg>
-          <span><b>Download for Windows</b><small>v1.0.40 · Windows 10 &amp; 11 · 64-bit</small></span>
+          <span><b>Download for Windows</b><small>v1.0.41 · Windows 10 &amp; 11 · 64-bit</small></span>
         </a>
         <a class="dl-btn" data-os="mac" href="https://github.com/talhazahid/deskstats/releases/download/macos-v1.0.14/DeskStats-1.0.14-arm64.dmg">
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.37 12.6c-.02-2.25 1.84-3.33 1.92-3.38-1.05-1.53-2.68-1.74-3.26-1.76-1.39-.14-2.71.82-3.42.82-.7 0-1.79-.8-2.94-.78-1.51.02-2.91.88-3.69 2.24-1.57 2.73-.4 6.77 1.13 8.98.75 1.08 1.64 2.3 2.81 2.25 1.13-.05 1.55-.73 2.92-.73 1.36 0 1.75.73 2.94.71 1.21-.02 1.98-1.1 2.72-2.19.86-1.25 1.21-2.47 1.23-2.53-.03-.01-2.35-.9-2.36-3.63zM14.12 6c.62-.75 1.04-1.8.93-2.84-.9.04-1.98.6-2.62 1.35-.58.66-1.08 1.72-.95 2.74 1 .08 2.02-.51 2.64-1.25z"/></svg>
@@ -147,7 +147,7 @@
       <p id="windows-note" hidden>
         <strong>Seeing a blue Windows SmartScreen message?</strong>
         DeskStats isn’t digitally signed yet, so Windows may show a warning. This alone doesn’t mean a virus was found.
-        <a href="https://www.virustotal.com/gui/file/8ee7df326def6e3468eaaabfcdbf68a5baf9bbcf427124330a1f5b2c4e2cdfc3?nocache=1" target="_blank" rel="noopener noreferrer">Look up this installer on VirusTotal ↗</a>
+        <a href="https://www.virustotal.com/gui/file/24c99ecde458a7c5b69a546c5d568b25abae1c1c4a2a7d53f44fda27bdd40ce9?nocache=1" target="_blank" rel="noopener noreferrer">Look up this installer on VirusTotal ↗</a>
       </p>
       <div class="fine"><span>Free forever</span><span>No account</span><span>Optional usage sharing</span><a href="#license">GPLv3 open source</a></div>
 
@@ -183,16 +183,28 @@
           <article class="card preview-card rv"><div class="preview-copy"><svg class="feature-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3h7v7m0-7-7 7M3 14v7h7m-7 0 7-7"/></svg><h3>Room to resize</h3><p>Widen a widget to lay its sections out in columns. Pick Regular or Large.</p></div><div class="widget-preview wide-preview"><img src="assets/widget-resize.png" alt="Wide DeskStats widget arranged in columns" loading="lazy" width="900" height="480"></div></article>
           <article class="card preview-card rv"><div class="preview-copy"><svg class="feature-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg><h3>Light or dark</h3><p>Choose a theme per widget, set background opacity, or follow the app theme.</p></div><div class="widget-preview light-preview"><img src="assets/widget-theme-light.png" alt="DeskStats widget in light theme" loading="lazy" width="560" height="760"></div></article>
           <article class="card preview-card rv"><div class="preview-copy"><svg class="feature-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/><path d="M17.5 3v7M14 6.5h7"/></svg><h3>More widgets</h3><p>Weather, clocks, media and more. Mix them with your hardware widgets, on any monitor.</p></div><div class="widget-preview extras"><ul><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18h10a4 4 0 1 0-1-7.9A5 5 0 0 0 6.5 11 3.5 3.5 0 0 0 7 18z"/></svg><span>Weather</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span>World clock</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>Date &amp; time</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg><span>Now Playing</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/></svg><span>Recycle Bin</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4.5 13.5H12L11 22l8.5-11.5H12z"/></svg><span>Power</span></li></ul></div></article>
-          <article class="card world-preview rv">
+          <article id="world-clock" class="card world-preview rv">
             <div>
               <svg class="feature-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
                 <circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>
               </svg>
-              <h3>World Clock</h3>
-              <p>See the local time, date and UTC offset in up to 20 locations. Search by city, country or time zone, then choose a 12-hour or 24-hour clock.</p>
+              <h3>World Clock widget for your desktop</h3>
+              <p>On Windows, see the local time, date and UTC offset in up to 20 locations. Search by city, country or time zone, then choose a 12-hour or 24-hour clock.</p>
             </div>
             <img src="assets/widget-world-clock.png" width="640" height="488" loading="lazy"
                  alt="DeskStats World Clock showing local times in New York, London, Lahore, Tokyo and Sydney">
+          </article>
+          <article id="weather" class="card world-preview rv">
+            <div>
+              <svg class="feature-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+                <circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>
+              </svg>
+              <h3>Windows weather widget with a 7-day forecast</h3>
+              <p>Check local weather, hourly temperatures, rain chances and air quality. See daily highs and lows starting today, with a sun by day and a moon that follows the lunar phases at night.</p>
+              <img class="phases" src="assets/moon-phases.png" width="1280" height="160" loading="lazy" alt="Moon phases from waxing crescent to full moon and waning crescent">
+            </div>
+            <img src="assets/widget-weather.png" width="688" height="694" loading="lazy"
+                 alt="Karachi weather widget showing a crescent moon, current conditions and a Monday to Sunday forecast">
           </article>
         </div>
         <p class="preview-disclosure">Actual widget UI with illustrative readings. Sensor availability depends on your hardware.</p>
@@ -266,7 +278,7 @@
                 <li>Right-click the tray icon → <code>Add widget</code>. Drag widgets anywhere, or choose <code>Switch to Sidebar</code>.</li>
                 <li>Pick Regular or Large, light or dark, and the opacity you like. Your layout is saved.</li>
               </ol>
-              <a class="btn primary" href="https://talhazahid.github.io/deskstats/downloads/DeskStats-Setup-1.0.40.exe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Download for Windows</a>
+              <a class="btn primary" href="https://talhazahid.github.io/deskstats/downloads/DeskStats-Setup-1.0.41.exe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Download for Windows</a>
             </div>
             <div class="guide-art"><img src="assets/shot-customize.jpg" width="1600" height="900" alt="Desktop widget settings and theme menu in DeskStats for Windows" loading="lazy"></div>
           </div>
@@ -410,7 +422,7 @@
           <h2>Put your computer's vitals on your desktop.</h2>
           <p class="sub">Free. Private. Open source. For Windows and Apple Silicon Macs.</p>
           <div class="dl">
-            <a class="dl-btn" data-os="win" href="https://talhazahid.github.io/deskstats/downloads/DeskStats-Setup-1.0.40.exe">
+            <a class="dl-btn" data-os="win" href="https://talhazahid.github.io/deskstats/downloads/DeskStats-Setup-1.0.41.exe">
               <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5 10.5 4.4v7.1H3zm0 13 7.5 1.1v-7H3zm8.4 1.2L21 21v-8.4h-9.6zm0-15.4v7.2H21V3z"/></svg>
               <span><b>Download for Windows</b><small>Windows 10 &amp; 11 · 64-bit</small></span>
             </a>
@@ -451,7 +463,7 @@
       });
       const winNote = document.getElementById('windows-note');
       const windowsDownload = document.querySelector('#hero-dl [data-os="win"]');
-      winNote.hidden = os !== 'win' || !windowsDownload.href.endsWith('/DeskStats-Setup-1.0.40.exe');
+      winNote.hidden = os !== 'win' || !windowsDownload.href.endsWith('/DeskStats-Setup-1.0.41.exe');
       var auto = document.querySelector('[data-dl-auto]');
       var rec = document.querySelector('#hero-dl .rec');
       if (auto && rec && os) { auto.href = rec.href; auto.title = os === 'mac' ? 'Download for Mac' : 'Download for Windows'; }

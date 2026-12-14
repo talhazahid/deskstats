@@ -6,7 +6,7 @@
 
 [English](../README.md) · [简体中文](README.zh-CN.md) · [Русский](README.ru.md) · [Español](README.es.md) · [Français](README.fr.md)
 
-[Windows (.exe)](https://talhazahid.github.io/deskstats/downloads/DeskStats-Setup-1.0.40.exe) · [macOS (.dmg)](https://github.com/talhazahid/deskstats/releases/download/macos-v1.0.14/DeskStats-1.0.14-arm64.dmg) · [Website](https://talhazahid.github.io/deskstats/)
+[Windows (.exe)](https://talhazahid.github.io/deskstats/downloads/DeskStats-Setup-1.0.41.exe) · [macOS (.dmg)](https://github.com/talhazahid/deskstats/releases/download/macos-v1.0.14/DeskStats-1.0.14-arm64.dmg) · [Website](https://talhazahid.github.io/deskstats/)
 
 <img src="../docs/assets/banner.jpg" alt="DeskStats" width="100%">
 
@@ -24,7 +24,7 @@ DeskStats 是一款现代硬件监控工具。它读取处理器、显卡、内�
 | 硬件 | Intel、AMD、NVIDIA、Intel Arc；笔记本与台式机 | Apple Silicon M1、M2、M3、M4、M5，含 Pro/Max/Ultra 型号 |
 | 入口 | 系统托盘 | 菜单栏 |
 | 传感器 | LibreHardwareMonitor + PawnIO 驱动 | macmon，无需 sudo 或内核扩展 |
-| 下载 | [Windows 安装程序](https://talhazahid.github.io/deskstats/downloads/DeskStats-Setup-1.0.40.exe) | [Mac 磁盘映像](https://github.com/talhazahid/deskstats/releases/download/macos-v1.0.14/DeskStats-1.0.14-arm64.dmg) |
+| 下载 | [Windows 安装程序](https://talhazahid.github.io/deskstats/downloads/DeskStats-Setup-1.0.41.exe) | [Mac 磁盘映像](https://github.com/talhazahid/deskstats/releases/download/macos-v1.0.14/DeskStats-1.0.14-arm64.dmg) |
 | 源码 | [src/](../src/)，.NET 8、WPF | [macos/](../macos/)，Electron |
 
 暂不支持 Intel Mac。
@@ -103,7 +103,7 @@ Windows 图片是根据实际组件制作的设计渲染图；你的电脑上的
 
 ### Windows
 
-1. 下载 [DeskStats-Setup-1.0.40.exe](https://talhazahid.github.io/deskstats/downloads/DeskStats-Setup-1.0.40.exe)。
+1. 下载 [DeskStats-Setup-1.0.41.exe](https://talhazahid.github.io/deskstats/downloads/DeskStats-Setup-1.0.41.exe)。
 2. 运行并接受 Windows UAC 提示。
 3. 启动 DeskStats，右键托盘图标 → **Add widget**。
 

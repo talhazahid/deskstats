@@ -23,6 +23,19 @@ internal static class WeatherChecks
         if (WeatherSymbol.Create(0,true,epoch).Phase != 0 ||
             Math.Abs(WeatherSymbol.Create(0,true,epoch.AddDays(14.765)).Phase - .5) > .001 ||
             WeatherSymbol.Create(0,false,epoch).Night) return 2;
+        var phases = new System.Windows.Controls.StackPanel {
+            Orientation = System.Windows.Controls.Orientation.Horizontal,
+            Background = new SolidColorBrush(Color.FromRgb(38,39,44))
+        };
+        foreach (var phase in new[] { .05, .15, .25, .38, .50, .65, .75, .90 })
+            phases.Children.Add(new WeatherIcon { Width = 80, Height = 80, Symbol = new WeatherSymbol(0,true,phase) });
+        phases.Measure(new Size(640,80));
+        phases.Arrange(new Rect(0,0,640,80));
+        var strip = new RenderTargetBitmap(1280,160,192,192,PixelFormats.Pbgra32);
+        strip.Render(phases);
+        var png = new PngBitmapEncoder();
+        png.Frames.Add(BitmapFrame.Create(strip));
+        using (var outputFile = File.Create(Path.Combine(output,"moon-phases.png"))) png.Save(outputFile);
         var view = new WeatherView { DataContext = new {
             vm.Days, vm.ShowDays, vm.ShowHourly, vm.LocationText, HasData = true,
             Symbol = WeatherSymbol.Create(0,true,new DateTime(2026,12,14,15,0,0,DateTimeKind.Utc)),

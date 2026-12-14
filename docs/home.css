@@ -245,3 +245,8 @@ h2 {letter-spacing:-.05em;font-weight:680;text-wrap:balance}
 @media(max-width:720px) {
   .world-preview {grid-template-columns:1fr;gap:24px;padding:28px}
 }
+@media(min-width:721px) {
+  #weather img {grid-area:1/1}
+  #weather {background:radial-gradient(ellipse at 20% 45%,var(--wash),transparent 62%),var(--surface)}
+}
+#weather .phases {display:block;margin:22px 0 0;width:100%;max-width:410px;border-radius:12px;background:#26272c;padding:7px;filter:none}
