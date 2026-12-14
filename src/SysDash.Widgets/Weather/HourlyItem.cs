@@ -5,7 +5,7 @@ namespace SysDash.Widgets.Weather;
 /// <summary>One hourly forecast entry.</summary>
 public sealed class HourlyItem : ObservableObject
 {
-    public HourlyItem(string label, string temp, string icon, string precip = "")
+    public HourlyItem(string label, string temp, WeatherSymbol icon, string precip = "")
     {
         Label = label;
         Temp = temp;
@@ -17,7 +17,7 @@ public sealed class HourlyItem : ObservableObject
 
     public string Temp { get; }
 
-    public string Icon { get; }
+    public WeatherSymbol Icon { get; }
 
     /// <summary>Chance of precipitation, e.g. "20%" (empty when unknown).</summary>
     public string Precip { get; }

@@ -47,6 +47,7 @@ public sealed class AirQualityCurrent
 
 public sealed class WeatherHourly
 {
+    [JsonPropertyName("is_day")] public List<double?>? IsDay { get; set; }
     [JsonPropertyName("time")] public List<string>? Time { get; set; }
     [JsonPropertyName("temperature_2m")] public List<double?>? Temperature2m { get; set; }
     [JsonPropertyName("weather_code")] public List<double?>? WeatherCode { get; set; }
@@ -61,7 +62,6 @@ public sealed class WeatherDaily
     [JsonPropertyName("time")] public List<string>? Time { get; set; }
     [JsonPropertyName("temperature_2m_max")] public List<double?>? TemperatureMax { get; set; }
     [JsonPropertyName("temperature_2m_min")] public List<double?>? TemperatureMin { get; set; }
-    [JsonPropertyName("precipitation_probability_max")] public List<double?>? PrecipitationMax { get; set; }
     [JsonPropertyName("weather_code")] public List<double?>? WeatherCode { get; set; }
 }
 
@@ -87,7 +87,7 @@ public sealed class WeatherViewModel : WidgetViewModel
     private bool _hasData;
     private string _tempText = "—";
     private string _conditionText = "Loading…";
-    private string _iconEmoji = "☁";
+    private WeatherSymbol _symbol = new(null);
     private string _feelsLikeText = "—";
     private string _windText = "—";
     private string _dewPointText = "—";
@@ -95,10 +95,6 @@ public sealed class WeatherViewModel : WidgetViewModel
     private string _uvText = "—";
     private string _humidityText = "—";
     private string _visibilityText = "—";
-    private string _todayIcon = string.Empty;
-    private string _todayPrecipText = string.Empty;
-    private string _todayRangeText = string.Empty;
-    private string _todaySummary = string.Empty;
     private string _updatedText = string.Empty;
     private bool _refreshing;
     private bool _refreshAgain;
@@ -140,7 +136,7 @@ public sealed class WeatherViewModel : WidgetViewModel
 
     public string ConditionText { get => _conditionText; private set => SetProperty(ref _conditionText, value); }
 
-    public string IconEmoji { get => _iconEmoji; private set => SetProperty(ref _iconEmoji, value); }
+    public WeatherSymbol Symbol { get => _symbol; private set => SetProperty(ref _symbol, value); }
 
     public string FeelsLikeText { get => _feelsLikeText; private set => SetProperty(ref _feelsLikeText, value); }
 
@@ -165,14 +161,6 @@ public sealed class WeatherViewModel : WidgetViewModel
     public string HumidityText { get => _humidityText; private set => SetProperty(ref _humidityText, value); }
 
     public string VisibilityText { get => _visibilityText; private set => SetProperty(ref _visibilityText, value); }
-
-    public string TodayIcon { get => _todayIcon; private set => SetProperty(ref _todayIcon, value); }
-
-    public string TodayPrecipText { get => _todayPrecipText; private set => SetProperty(ref _todayPrecipText, value); }
-
-    public string TodayRangeText { get => _todayRangeText; private set => SetProperty(ref _todayRangeText, value); }
-
-    public string TodaySummary { get => _todaySummary; private set => SetProperty(ref _todaySummary, value); }
 
     public string UpdatedText { get => _updatedText; private set => SetProperty(ref _updatedText, value); }
 
@@ -274,8 +262,8 @@ public sealed class WeatherViewModel : WidgetViewModel
                 $"?latitude={Options.Latitude.ToString(inv)}" +
                 $"&longitude={Options.Longitude.ToString(inv)}" +
                 "&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,pressure_msl,is_day" +
-                "&hourly=temperature_2m,weather_code,precipitation_probability,uv_index,visibility,dew_point_2m" +
-                "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code" +
+                "&hourly=is_day,temperature_2m,weather_code,precipitation_probability,uv_index,visibility,dew_point_2m" +
+                "&daily=temperature_2m_max,temperature_2m_min,weather_code" +
                 "&forecast_hours=7&forecast_days=7&timezone=auto";
 
             using HttpResponseMessage response = await Http.GetAsync(url);
@@ -291,9 +279,9 @@ public sealed class WeatherViewModel : WidgetViewModel
             TempText = FormatTemp(cur.Temperature2m ?? 0, decimals: true);
             HasData = true;
 
-            (string label, string emoji) = WeatherCode.Describe(cur.WeatherCode, night: cur.IsDay is 0);
-            ConditionText = label;
-            IconEmoji = emoji;
+            var utc = DateTime.UtcNow;
+            Symbol = WeatherSymbol.Create(cur.WeatherCode, cur.IsDay is 0, utc);
+            ConditionText = Symbol.Label;
 
             FeelsLikeText = cur.ApparentTemperature is { } feels ? FormatTemp(feels, decimals: true) : "—";
             HumidityText = cur.RelativeHumidity2m is { } h ? $"{h:0}%" : "—";
@@ -320,45 +308,13 @@ public sealed class WeatherViewModel : WidgetViewModel
                         continue;
                     }
 
-                    (_, string hourEmoji) = WeatherCode.Describe(At(hourly.WeatherCode, i));
+                    var icon = WeatherSymbol.Create(At(hourly.WeatherCode, i), At(hourly.IsDay, i) is 0, utc.AddHours(i));
                     string precip = At(hourly.PrecipitationProbability, i) is { } pp ? $"{pp:0}%" : string.Empty;
-                    _hourly.Add(new HourlyItem(ShortHourLabel(times[i]), FormatTemp(t, decimals: false), hourEmoji, precip));
+                    _hourly.Add(new HourlyItem(ShortHourLabel(times[i]), FormatTemp(t, decimals: false), icon, precip));
                 }
             }
 
-            WeatherDaily? daily = data.Daily;
-            (string todayLabel, string todayEmoji) = WeatherCode.Describe(First(daily?.WeatherCode) ?? cur.WeatherCode);
-            TodayIcon = todayEmoji;
-            double? rain = First(daily?.PrecipitationMax);
-            TodayPrecipText = rain is { } r ? $"{r:0}%" : string.Empty;
-            TodayRangeText = First(daily?.TemperatureMin) is { } min && First(daily?.TemperatureMax) is { } max
-                ? $"{FormatTemp(min, decimals: false)}  {FormatTemp(max, decimals: false)}"
-                : string.Empty;
-            TodaySummary = rain is >= 50
-                ? $"{todayLabel}. Rain likely today."
-                : rain is >= 20
-                    ? $"{todayLabel}. Possible rain later."
-                    : $"{todayLabel}.";
-
-            // Next days (tomorrow onwards): day name, icon, high / low.
-            _days.Clear();
-            if (daily?.Time is { } dayTimes)
-            {
-                int dayCount = Math.Clamp(Options.DailyDays, 1, 6);
-                for (int i = 1; i < dayTimes.Count && _days.Count < dayCount; i++)
-                {
-                    string dayName = DateTime.TryParse(dayTimes[i], CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime day)
-                        ? day.ToString("ddd", CultureInfo.InvariantCulture)
-                        : dayTimes[i];
-                    (_, string dayEmoji) = WeatherCode.Describe(At(daily.WeatherCode, i));
-                    string high = At(daily.TemperatureMax, i) is { } hi ? FormatTemp(hi, decimals: false) : "—";
-                    string low = At(daily.TemperatureMin, i) is { } lo ? FormatTemp(lo, decimals: false) : "—";
-                    _days.Add(new DayItem(dayName, dayEmoji, high, low));
-                }
-            }
-
-            OnPropertyChanged(nameof(ShowDays));
-
+            ApplyDaily(data.Daily);
             await RefreshAirQualityAsync();
 
             UpdatedText = $"Updated {DateTime.Now:HH:mm}";
@@ -432,6 +388,27 @@ public sealed class WeatherViewModel : WidgetViewModel
         return Compass[sector];
     }
 
+    internal void ApplyDaily(WeatherDaily? daily)
+    {
+        _days.Clear();
+        if (daily?.Time is { } dayTimes)
+        {
+            int dayCount = Math.Clamp(Options.ForecastDays, 1, 7);
+            for (int i = 0; i < dayTimes.Count && _days.Count < dayCount; i++)
+            {
+                string dayName = DateTime.TryParse(dayTimes[i], CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime day)
+                    ? day.ToString("ddd", CultureInfo.InvariantCulture)
+                    : dayTimes[i];
+                var dayIcon = new WeatherSymbol(At(daily.WeatherCode, i));
+                string high = At(daily.TemperatureMax, i) is { } hi ? FormatTemp(hi, decimals: false) : "—";
+                string low = At(daily.TemperatureMin, i) is { } lo ? FormatTemp(lo, decimals: false) : "—";
+                _days.Add(new DayItem(dayName, dayIcon, high, low));
+            }
+        }
+
+        OnPropertyChanged(nameof(ShowDays));
+    }
+
     private string FormatTemp(double celsius, bool decimals)
     {
         double value = Options.UseFahrenheit ? celsius * 1.8 + 32 : celsius;
@@ -451,41 +428,28 @@ public sealed class WeatherViewModel : WidgetViewModel
     }
 }
 
-/// <summary>WMO weather-code → human label + emoji mapping.</summary>
-public static class WeatherCode
+/// <summary>Conditions for the shared vector icon and its accessible description.</summary>
+public sealed record WeatherSymbol(double? Code, bool Night = false, double Phase = 0)
 {
-    public static (string Label, string Emoji) Describe(double? code, bool night = false)
+    // Mean synodic month measured from the January 2000 new moon (UTC).
+    public static WeatherSymbol Create(double? code, bool night, DateTime utc)
     {
-        // Clear / mostly clear at night: moon instead of sun.
-        if (night && code is 0)
-        {
-            return ("Clear", "🌙");
-        }
-
-        if (night && code is 1 or 2)
-        {
-            return (code is 1 ? "Mostly clear" : "Partly cloudy", "☁️");
-        }
-
-        return code switch
-        {
-            null => ("—", "🌡️"),
-            0 => ("Clear", "☀️"),
-            1 => ("Mostly clear", "🌤️"),
-            2 => ("Partly cloudy", "⛅"),
-            3 => ("Overcast", "☁️"),
-            45 or 48 => ("Fog", "🌫️"),
-            51 or 53 or 55 => ("Drizzle", "🌦️"),
-            56 or 57 => ("Freezing drizzle", "🌧️"),
-            61 or 63 or 65 => ("Rain", "🌧️"),
-            66 or 67 => ("Freezing rain", "🌧️"),
-            71 or 73 or 75 => ("Snow", "🌨️"),
-            77 => ("Snow grains", "🌨️"),
-            80 or 81 or 82 => ("Rain showers", "🌧️"),
-            85 or 86 => ("Snow showers", "🌨️"),
-            95 => ("Thunderstorm", "⛈️"),
-            96 or 99 => ("Hail storm", "⛈️"),
-            _ => ("—", "🌡️"),
-        };
+        if (!night) return new(code);
+        double cycles = (utc - new DateTime(2000, 1, 6, 18, 14, 0, DateTimeKind.Utc)).TotalDays / 29.530588853;
+        return new(code, true, cycles - Math.Floor(cycles));
     }
+
+    public string Description => Night
+        ? $"{Label} · Moon age ≈ {Phase * 29.53059:0.0} days · {(1 - Math.Cos(Math.Tau * Phase)) / 2:P0} illuminated"
+        : Label;
+
+    public string Label => Code switch
+    {
+        0 => "Clear", 1 => "Mostly clear", 2 => "Partly cloudy", 3 => "Overcast",
+        45 or 48 => "Fog", 51 or 53 or 55 => "Drizzle", 56 or 57 => "Freezing drizzle",
+        61 or 63 or 65 => "Rain", 66 or 67 => "Freezing rain",
+        71 or 73 or 75 => "Snow", 77 => "Snow grains", 80 or 81 or 82 => "Rain showers",
+        85 or 86 => "Snow showers", 95 => "Thunderstorm", 96 or 99 => "Hail storm",
+        _ => "—"
+    };
 }

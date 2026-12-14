@@ -21,12 +21,12 @@ public sealed class WeatherSettings : WidgetSettings
     [Setting("Hourly forecast", Group = "Display", Order = 10)]
     public bool ShowHourly { get; set; } = true;
 
-    [Setting("Daily forecast", Group = "Display", Order = 11, Description = "Next days with high / low temperature.")]
+    [Setting("Daily forecast", Group = "Display", Order = 11, Description = "Highs and lows starting today.")]
     public bool ShowDaily { get; set; } = true;
 
-    /// <summary>How many days after today to show (1–6).</summary>
-    [Setting("Days to show", Group = "Display", Order = 12, Min = 1, Max = 6, Step = 1, Unit = "days")]
-    public int DailyDays { get; set; } = 4;
+    /// <summary>Number of days including today. Older settings counted only future days.</summary>
+    [Setting("Days to show", Group = "Display", Order = 12, Min = 1, Max = 7, Step = 1, Unit = "days")]
+    public int ForecastDays { get; set; } = 7;
 
     [Setting("Fahrenheit", Group = "Display", Order = 13)]
     public bool UseFahrenheit { get; set; }

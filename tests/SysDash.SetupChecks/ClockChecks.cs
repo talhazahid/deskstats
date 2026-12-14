@@ -27,7 +27,8 @@ internal static class ClockChecks
             CardAppearance.Apply(view, 1, frame);
             view.Measure(new Size(300, double.PositiveInfinity));
             view.Arrange(new Rect(view.DesiredSize));
-            if (((SolidColorBrush)((Border)view.Content).Background).Color.A != 255 || view.ActualHeight > 460) return 3;
+            var expected = (SolidColorBrush)view.Resources[frame ? CardAppearance.CardBackgroundKey : CardAppearance.SectionBackgroundKey];
+            if (((SolidColorBrush)((Border)view.Content).Background).Color != expected.Color || expected.Color.A < 230 || view.ActualHeight > 460) return 3;
         }
         var pickerType = typeof(ThreadMarshaller).Assembly.GetType("SysDash.App.ClockPicker", true)!;
         var picker = (UserControl)Activator.CreateInstance(pickerType, new List<string> { "UTC" })!;

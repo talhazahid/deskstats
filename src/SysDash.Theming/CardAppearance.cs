@@ -61,8 +61,7 @@ public static class CardAppearance
         }
 
         // World Clock has no inner sections to carry the background in frameless mode.
-        panel.A = 255;
-        Set(scope, "ClockBackgroundBrush", Fade(panel, opacity, minAlpha));
+        Set(scope, "ClockBackgroundBrush", showFrame ? cardBg : sectionBg);
         Set(scope, CardBackgroundKey, cardBg);
         Set(scope, CardBorderKey, cardBorder);
         Set(scope, SectionBackgroundKey, sectionBg);
