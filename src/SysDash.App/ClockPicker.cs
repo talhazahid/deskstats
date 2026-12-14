@@ -9,6 +9,9 @@ namespace SysDash.App;
 internal sealed class ClockPicker : UserControl
 {
     private static readonly Lazy<string[]> Catalog = new(LoadCities);
+    private static readonly Lazy<HashSet<string>> MultipleZones = new(() => Catalog.Value
+        .Where(x => x.Contains("||", StringComparison.Ordinal))
+        .GroupBy(TimezoneSettings.Label).Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet());
     private readonly TextBox _search = new();
     private readonly Button _add = new() { Content = "Add", MinWidth = 66, Margin = new Thickness(8,0,0,0) };
     private readonly ScrollViewer _results = new() { MaxHeight = 172, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
@@ -26,7 +29,8 @@ internal sealed class ClockPicker : UserControl
         var cities = reader.ReadToEnd().Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
         // Empty city denotes a country. Keep separate choices for distinct time zones.
         var countries = cities.Select(x => x.Split('|'))
-            .Select(p => $"{p[0]}||{p[2]}|{p[3]}|{p[4]}|").Distinct();
+            .DistinctBy(p => (p[2], TimeZoneInfo.TryConvertIanaIdToWindowsId(p[0], out var zone) ? zone : p[0]))
+            .Select(p => $"{p[0]}||{p[2]}|{p[3]}|{p[4]}|");
         return countries.Concat(cities)
             .Concat(TimeZoneInfo.GetSystemTimeZones().Select(z => z.Id)).ToArray();
     }
@@ -107,7 +111,8 @@ internal sealed class ClockPicker : UserControl
             var label = new TextBlock { Text = country ? TimezoneSettings.Label(item) : PlaceName(item), FontWeight = FontWeights.SemiBold,
                 TextTrimming = TextTrimming.CharacterEllipsis };
             var kind = country ? "Country" : item.Contains('|') ? "City" : "Time zone";
-            var details = new TextBlock { Text = $"{kind}  ·  UTC{local:zzz}  ·  {id.Split('/').Last().Replace('_',' ')}",
+            var suffix = country && !MultipleZones.Value.Contains(label.Text) ? "" : "  ·  " + id.Split('/').Last().Replace('_',' ');
+            var details = new TextBlock { Text = $"{kind}  ·  UTC{local:zzz}{suffix}",
                 FontSize = 11, Opacity = .75, TextTrimming = TextTrimming.CharacterEllipsis };
             line.Children.Add(new StackPanel { Children = { label, details } });
             var choice = new Button { Content = line, ToolTip = PlaceName(item) + " · " + id };
