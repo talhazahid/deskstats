@@ -6,7 +6,7 @@
 
 [English](../README.md) · [简体中文](README.zh-CN.md) · [Русский](README.ru.md) · [Español](README.es.md) · [Français](README.fr.md)
 
-[Windows (.exe)](https://talhazahid.github.io/deskstats/downloads/DeskStats-Setup-1.0.42.exe) · [macOS (.dmg)](https://github.com/talhazahid/deskstats/releases/download/macos-v1.0.14/DeskStats-1.0.14-arm64.dmg) · [Website](https://talhazahid.github.io/deskstats/)
+[Windows (.exe)](https://talhazahid.github.io/deskstats/downloads/DeskStats-Setup-1.0.43.exe) · [macOS (.dmg)](https://github.com/talhazahid/deskstats/releases/download/macos-v1.0.14/DeskStats-1.0.14-arm64.dmg) · [Website](https://talhazahid.github.io/deskstats/)
 
 <img src="../docs/assets/banner.jpg" alt="DeskStats" width="100%">
 
@@ -24,7 +24,7 @@ DeskStats est un outil moderne de surveillance matérielle pour Windows et macOS
 | Matériel | Intel, AMD, NVIDIA, Intel Arc, portables et PC de bureau | Apple Silicon M1, M2, M3, M4, M5, variantes Pro/Max/Ultra comprises |
 | Accès | Zone de notification | Barre des menus |
 | Capteurs | LibreHardwareMonitor + pilote PawnIO | macmon, sans sudo ni extension du noyau |
-| Téléchargement | [Programme Windows](https://talhazahid.github.io/deskstats/downloads/DeskStats-Setup-1.0.42.exe) | [Image disque Mac](https://github.com/talhazahid/deskstats/releases/download/macos-v1.0.14/DeskStats-1.0.14-arm64.dmg) |
+| Téléchargement | [Programme Windows](https://talhazahid.github.io/deskstats/downloads/DeskStats-Setup-1.0.43.exe) | [Image disque Mac](https://github.com/talhazahid/deskstats/releases/download/macos-v1.0.14/DeskStats-1.0.14-arm64.dmg) |
 | Sources | [src/](../src/), .NET 8 et WPF | [macos/](../macos/), Electron |
 
 Les Mac Intel ne sont pas encore pris en charge.
@@ -103,7 +103,7 @@ Chaque widget peut flotter ou être ancré dans la barre latérale, avec ses pro
 
 ### Windows
 
-1. Téléchargez [DeskStats-Setup-1.0.42.exe](https://talhazahid.github.io/deskstats/downloads/DeskStats-Setup-1.0.42.exe).
+1. Téléchargez [DeskStats-Setup-1.0.43.exe](https://talhazahid.github.io/deskstats/downloads/DeskStats-Setup-1.0.43.exe).
 2. Exécutez-le et acceptez la demande UAC.
 3. Lancez DeskStats ; clic droit sur l’icône de notification → **Add widget**.
 

@@ -6,7 +6,7 @@
 
 [English](../README.md) · [简体中文](README.zh-CN.md) · [Русский](README.ru.md) · [Español](README.es.md) · [Français](README.fr.md)
 
-[Windows (.exe)](https://talhazahid.github.io/deskstats/downloads/DeskStats-Setup-1.0.42.exe) · [macOS (.dmg)](https://github.com/talhazahid/deskstats/releases/download/macos-v1.0.14/DeskStats-1.0.14-arm64.dmg) · [Website](https://talhazahid.github.io/deskstats/)
+[Windows (.exe)](https://talhazahid.github.io/deskstats/downloads/DeskStats-Setup-1.0.43.exe) · [macOS (.dmg)](https://github.com/talhazahid/deskstats/releases/download/macos-v1.0.14/DeskStats-1.0.14-arm64.dmg) · [Website](https://talhazahid.github.io/deskstats/)
 
 <img src="../docs/assets/banner.jpg" alt="DeskStats" width="100%">
 
@@ -24,7 +24,7 @@ DeskStats — современный монитор оборудования д�
 | Оборудование | Intel, AMD, NVIDIA, Intel Arc, ноутбуки и настольные ПК | Apple Silicon M1, M2, M3, M4, M5, включая Pro/Max/Ultra |
 | Меню приложения | Системный трей | Строка меню |
 | Датчики | LibreHardwareMonitor + драйвер PawnIO | macmon, без sudo и расширений ядра |
-| Загрузка | [Установщик Windows](https://talhazahid.github.io/deskstats/downloads/DeskStats-Setup-1.0.42.exe) | [Образ Mac](https://github.com/talhazahid/deskstats/releases/download/macos-v1.0.14/DeskStats-1.0.14-arm64.dmg) |
+| Загрузка | [Установщик Windows](https://talhazahid.github.io/deskstats/downloads/DeskStats-Setup-1.0.43.exe) | [Образ Mac](https://github.com/talhazahid/deskstats/releases/download/macos-v1.0.14/DeskStats-1.0.14-arm64.dmg) |
 | Исходный код | [src/](../src/), .NET 8 и WPF | [macos/](../macos/), Electron |
 
 Intel Mac пока не поддерживаются.
@@ -103,7 +103,7 @@ Intel Mac пока не поддерживаются.
 
 ### Windows
 
-1. Скачайте [DeskStats-Setup-1.0.42.exe](https://talhazahid.github.io/deskstats/downloads/DeskStats-Setup-1.0.42.exe).
+1. Скачайте [DeskStats-Setup-1.0.43.exe](https://talhazahid.github.io/deskstats/downloads/DeskStats-Setup-1.0.43.exe).
 2. Запустите установщик и подтвердите UAC.
 3. Запустите DeskStats, правой кнопкой по значку в трее → **Add widget**.
 
