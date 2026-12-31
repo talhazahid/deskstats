@@ -2,7 +2,7 @@
 
 Desktop widgets for Windows and Apple Silicon Macs.
 
-[Website and downloads](https://talhazahid.github.io/deskstats/) | [Releases](https://github.com/talhazahid/deskstats/releases) | [Report an issue](https://github.com/talhazahid/deskstats/issues)
+[Website and downloads](https://deskstats.app/) | [Releases](https://github.com/talhazahid/deskstats/releases) | [Report an issue](https://github.com/talhazahid/deskstats/issues)
 
 ## Release source and licenses
 
